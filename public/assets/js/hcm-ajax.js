@@ -23,14 +23,14 @@ $.extend(true, DataTable.defaults,
     language:
     {
         search: '',
-        searchPlaceholder: 'Cari data...',
+        searchPlaceholder: 'Cari di sini',
         lengthMenu: 'Tampilkan _MENU_ baris',
-        info: 'Menampilkan _START_ - _END_ dari _TOTAL_ data',
+        info: 'Data _START_ sampai _END_ dari _TOTAL_',
         infoEmpty: 'Tidak ada data',
-        infoFiltered: '(disaring dari _MAX_ data)',
-        zeroRecords: 'Data tidak ditemukan',
+        infoFiltered: '(dari semua _MAX_ data)',
+        zeroRecords: 'Data tidak ditemukan. Coba kata atau filter lain.',
         emptyTable: 'Belum ada data',
-        processing: 'Memuat data...',
+        processing: 'Memuat data',
         paginate:
         {
             first: '«',
@@ -96,6 +96,7 @@ function initDatepickers($scope)
         $(this).attr('data-datepicker', '');
         $(this).attr('placeholder', $(this).attr('placeholder') || 'Pilih tanggal');
         flatpickr(this, $.extend({}, DATEPICKER_OPTIONS, { static: isInsideModal }));
+        this._flatpickr.altInput.setAttribute('aria-label', $('label[for="' + this.id + '"]').text().trim());
     });
 }
 
@@ -121,10 +122,17 @@ function refreshFormControls($scope)
     refreshDatepickers($scope);
 }
 
+function translateSkipLinks()
+{
+    $('.skip-links .skip-link').eq(0).text('Langsung ke isi halaman');
+    $('.skip-links .skip-link').eq(1).text('Langsung ke menu');
+}
+
 $(function ()
 {
     initSelect2($(document.body));
     initDatepickers($(document.body));
+    translateSkipLinks();
 });
 
 $(document).on('init.dt', function (event, settings)
@@ -140,19 +148,32 @@ $(document).on('init.dt', function (event, settings)
 var dateFormatter = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 var dateTimeFormatter = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+function createActionButton(buttonClass, iconName, label)
+{
+    return $('<button type="button" class="btn btn-icon btn-table-action"></button>')
+        .addClass(buttonClass)
+        .attr({ 'aria-label': label, title: label })
+        .append($('<i aria-hidden="true"></i>').addClass('bi bi-' + iconName));
+}
+
+function renderTableActions(actionButtons)
+{
+    return $('<div class="table-actions"></div>').append(actionButtons)[0].outerHTML;
+}
+
+function renderDetailButton()
+{
+    return renderTableActions([createActionButton('btn-detail', 'eye', 'Lihat detail')]);
+}
+
 function renderActionButtons()
 {
-    return '<div class="table-actions">'
-        + '<button type="button" class="btn btn-icon btn-table-action btn-detail" aria-label="Lihat detail">'
-        + '<i class="bi bi-eye" aria-hidden="true"></i>'
-        + '</button>'
-        + '<button type="button" class="btn btn-icon btn-table-action btn-edit" aria-label="Ubah data">'
-        + '<i class="bi bi-pencil" aria-hidden="true"></i>'
-        + '</button>'
-        + '<button type="button" class="btn btn-icon btn-table-action is-danger btn-delete" aria-label="Hapus data">'
-        + '<i class="bi bi-trash" aria-hidden="true"></i>'
-        + '</button>'
-        + '</div>';
+    return renderTableActions(
+    [
+        createActionButton('btn-detail', 'eye', 'Lihat detail'),
+        createActionButton('btn-edit', 'pencil', 'Ubah data'),
+        createActionButton('btn-delete is-danger', 'trash', 'Hapus data')
+    ]);
 }
 
 function renderStatusPill(label, tone)
@@ -207,13 +228,20 @@ function bindFilterPanel($filterPanel, onFilterChange)
     var $activeFilterCount = $('[data-filter-count="' + $filterPanel.attr('id') + '"]');
     var typingTimer = null;
 
-    function applyFilters()
+    function showActiveFilterCount()
     {
         var activeFilterTotal = Object.keys(readFilterValues($filterPanel)).length;
 
         $activeFilterCount.text(activeFilterTotal).toggleClass('d-none', activeFilterTotal === 0);
+    }
+
+    function applyFilters()
+    {
+        showActiveFilterCount();
         onFilterChange();
     }
+
+    showActiveFilterCount();
 
     $filterPanel.on('change', 'select[data-filter], input[data-datepicker][data-filter]', applyFilters);
 
@@ -281,19 +309,14 @@ function showRecordDetail(title, detailItems, auditRecord)
 
 function showMessage(message, type)
 {
-    var pageStyle = getComputedStyle(document.body);
-
-    Swal.fire(
+    if (type === 'success')
     {
-        icon: type,
-        title: type === 'success' ? 'Berhasil' : 'Gagal',
-        text: message,
-        target: document.querySelector('.modal.show') || 'body',
-        confirmButtonText: 'OK',
-        confirmButtonColor: pageStyle.getPropertyValue('--bs-primary').trim(),
-        background: pageStyle.getPropertyValue('--bs-body-bg').trim(),
-        color: pageStyle.getPropertyValue('--bs-body-color').trim()
-    });
+        showSuccessToast(message);
+
+        return;
+    }
+
+    showAlert(type, 'Gagal', [message]);
 }
 
 function readErrorMessage(xhr)
@@ -303,26 +326,91 @@ function readErrorMessage(xhr)
         return xhr.responseJSON.message;
     }
 
-    return 'Terjadi kesalahan. Silakan coba lagi.';
+    return 'Gagal diproses. Coba lagi.';
+}
+
+function clearFieldError($field)
+{
+    $field.removeClass('is-invalid').removeAttr('aria-invalid');
 }
 
 function clearFormErrors($form)
 {
-    $form.find('.is-invalid').removeClass('is-invalid');
+    clearFieldError($form.find('.is-invalid'));
     $form.find('.invalid-feedback').text('');
+}
+
+$(document).on('input change', '.is-invalid', function ()
+{
+    clearFieldError($(this));
+});
+
+function feedbackFor($field)
+{
+    var $container = $field.closest('.form-field');
+    var $feedback = $container.find('.invalid-feedback');
+
+    return $feedback.length ? $feedback : $('<div class="invalid-feedback"></div>').appendTo($container);
+}
+
+function focusField(field)
+{
+    if (! field._flatpickr)
+    {
+        $(field).trigger('focus');
+
+        return;
+    }
+
+    field._flatpickr.altInput.focus();
+    field._flatpickr.close();
 }
 
 function showFieldErrors(errors, $form)
 {
+    var messagesWithoutField = [];
+
     $.each(errors, function (fieldName, messages)
     {
         var $field = $form.find('[name="' + fieldName + '"]');
 
-        $field.addClass('is-invalid');
-        $field.closest('.form-field').find('.invalid-feedback').text(messages[0]);
+        if ($field.length === 0)
+        {
+            messagesWithoutField.push(messages[0]);
+
+            return;
+        }
+
+        $field.addClass('is-invalid').attr('aria-invalid', 'true');
+        feedbackFor($field).text(messages[0]);
     });
 
-    $form.find('.is-invalid').first().trigger('focus');
+    var firstInvalidField = $form.find('.is-invalid').get(0);
+
+    if (firstInvalidField)
+    {
+        focusField(firstInvalidField);
+    }
+
+    if (messagesWithoutField.length > 0)
+    {
+        showMessage(messagesWithoutField.join('\n'), 'error');
+    }
+}
+
+function decreaseMenuBadge(badgeSelector)
+{
+    var $badge = $(badgeSelector);
+    var remainingTotal = Number($badge.text()) - 1;
+
+    if (remainingTotal > 0)
+    {
+        $badge.text(remainingTotal);
+
+        return;
+    }
+
+    $badge.remove();
 }
 
 function showFormErrors(xhr, $form)

@@ -18,8 +18,14 @@ Route::middleware('guest')->group(function ()
 
 Route::middleware('auth')->group(function ()
 {
-    Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('ganti-password', [AuthController::class, 'password_edit'])->name('password.edit');
+    Route::post('ganti-password', [AuthController::class, 'password_update'])->middleware('throttle:5,1')->name('password.update');
+});
+
+Route::middleware(['auth', 'password.changed'])->group(function ()
+{
+    Route::get('/', [HomeController::class, 'index'])->name('home');
 
     Route::prefix('administrator')->name('administrator.')->middleware('role.hcm')->group(function ()
     {
@@ -37,12 +43,16 @@ Route::middleware('auth')->group(function ()
             ->whereNumber('id')
             ->middleware('throttle:document-download')
             ->name('absen.download');
+        Route::get('absen/{id}/surat-dokter', [AjaxController::class, 'absen_surat_dokter'])
+            ->whereNumber('id')
+            ->middleware('throttle:document-download')
+            ->name('absen.surat-dokter');
         Route::get('alat-kerja', [OperasionalController::class, 'alatKerja'])->name('alat-kerja');
         Route::get('sto', [OperasionalController::class, 'sto'])->name('sto');
     });
 });
 
-Route::prefix('ajax')->name('ajax.')->middleware(['auth', 'data.guard'])->group(function ()
+Route::prefix('ajax')->name('ajax.')->middleware(['auth', 'password.changed', 'data.guard'])->group(function ()
 {
     Route::post('dashboard/summary', [AjaxController::class, 'dashboard_summary'])->name('dashboard.summary');
 
@@ -82,7 +92,7 @@ Route::prefix('ajax')->name('ajax.')->middleware(['auth', 'data.guard'])->group(
 
         Route::post('sto/list', [AjaxController::class, 'sto_list'])->name('sto.list');
         Route::post('sto/markers', [AjaxController::class, 'sto_markers'])->name('sto.markers');
-        Route::post('sto/save', [AjaxController::class, 'sto_save'])->name('sto.save');
-        Route::post('sto/delete', [AjaxController::class, 'sto_delete'])->name('sto.delete');
+        Route::post('sto/save', [AjaxController::class, 'sto_save'])->middleware('role.hcm')->name('sto.save');
+        Route::post('sto/delete', [AjaxController::class, 'sto_delete'])->middleware('role.hcm')->name('sto.delete');
     });
 });

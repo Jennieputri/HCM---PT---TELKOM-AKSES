@@ -25,9 +25,7 @@ $(function ()
 
         columns:
         [
-            { data: 'nik', render: DataTable.render.text(), defaultContent: '-' },
-            { data: 'name', render: DataTable.render.text(), defaultContent: '-' },
-            { data: 'no_ktp', render: DataTable.render.text(), defaultContent: '-' },
+            { data: 'employee_label', render: DataTable.render.text(), defaultContent: '-' },
             { data: 'email', render: DataTable.render.text(), defaultContent: '-' },
             { data: 'number_phone', render: DataTable.render.text(), defaultContent: '-' },
             { data: 'role_name', render: DataTable.render.text(), defaultContent: '-' },
@@ -51,14 +49,14 @@ $(function ()
 
     $roleSelect.select2(
     {
-        placeholder: 'Pilih role',
+        placeholder: 'Pilih hak akses',
         dropdownParent: $('#employee-form-modal'),
         ajax: roleOptionsAjax()
     });
 
     $('#employee-filter-role').select2(
     {
-        placeholder: 'Semua role',
+        placeholder: 'Semua hak akses',
         allowClear: true,
         ajax: roleOptionsAjax()
     });
@@ -97,7 +95,7 @@ $(function ()
         clearFormErrors($form);
 
         $('#employee-form-title').text(title);
-        $('#employee-password-help').text(isNewEmployee ? 'Minimal 8 karakter.' : 'Kosongkan jika password tidak diganti.');
+        $('#employee-password-help').text(isNewEmployee ? 'Minimal 8 karakter.' : 'Kosongkan kalau password tidak diganti.');
 
         formModal.show();
     }
@@ -119,7 +117,7 @@ $(function ()
             ['Email', employee.email],
             ['No. HP', employee.number_phone],
             ['Alamat', employee.address],
-            ['Role', employee.role_name],
+            ['Hak Akses', employee.role_name],
             ['Status', statusLabel(employee.status)]
         ], employee);
     });

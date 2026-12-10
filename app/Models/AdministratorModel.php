@@ -34,7 +34,7 @@ class AdministratorModel
 
         if ($table['search'] !== '')
         {
-            $search = '%'.$table['search'].'%';
+            $search = self::containsPattern($table['search']);
 
             $query->where(function ($searchQuery) use ($search)
             {
@@ -120,7 +120,8 @@ class AdministratorModel
 
         if (! empty($employee['password']))
         {
-            $employeeData['password'] = Hash::make($employee['password']);
+            $employeeData['password']             = Hash::make($employee['password']);
+            $employeeData['must_change_password'] = (int) ($employee['id'] ?? 0) !== (int) $actorId;
         }
 
         if (empty($employee['id']))
@@ -133,7 +134,32 @@ class AdministratorModel
             return;
         }
 
-        DB::table('tb_employee')->where('id', $employee['id'])->update($employeeData);
+        DB::transaction(function () use ($employee, $employeeData)
+        {
+            $previousNik = DB::table('tb_employee')->where('id', $employee['id'])->lockForUpdate()->value('nik');
+
+            DB::table('tb_employee')->where('id', $employee['id'])->update($employeeData);
+
+            if ($previousNik !== null && (int) $previousNik !== (int) $employee['nik'])
+            {
+                self::moveRecordsToNewNik($previousNik, $employee['nik']);
+            }
+        });
+    }
+
+    private static function moveRecordsToNewNik($previousNik, $newNik)
+    {
+        DB::table('tb_absen')->where('nik_karyawan', $previousNik)->update(['nik_karyawan' => $newNik]);
+        DB::table('tb_absen')->where('disetujui_oleh', $previousNik)->update(['disetujui_oleh' => $newNik]);
+        DB::table('tb_alat_kerja')->where('nik_karyawan', $previousNik)->update(['nik_karyawan' => $newNik]);
+    }
+
+    public static function hasOperationalRecords($employeeId)
+    {
+        $nik = DB::table('tb_employee')->where('id', $employeeId)->value('nik');
+
+        return DB::table('tb_absen')->where('nik_karyawan', $nik)->exists()
+            || DB::table('tb_alat_kerja')->where('nik_karyawan', $nik)->exists();
     }
 
     public static function deleteEmployee($employeeId)
@@ -151,7 +177,7 @@ class AdministratorModel
 
         if ($table['search'] !== '')
         {
-            $query->where('tb_role.name', 'like', '%'.$table['search'].'%');
+            $query->where('tb_role.name', 'like', self::containsPattern($table['search']));
         }
 
         self::applyTextFilter($query, ['tb_role.name'], $filters['name'] ?? null);
@@ -167,7 +193,7 @@ class AdministratorModel
 
         if ($search !== '')
         {
-            $query->where('name', 'like', '%'.$search.'%');
+            $query->where('name', 'like', self::containsPattern($search));
         }
 
         $roles = $query->simplePaginate($perPage, ['*'], 'page', $page);
@@ -199,6 +225,11 @@ class AdministratorModel
         DB::table('tb_role')->where('id', $role['id'])->update($roleData);
     }
 
+    public static function isSystemRole($roleId)
+    {
+        return DB::table('tb_role')->where('id', $roleId)->whereIn('name', AuthModel::SYSTEM_ROLES)->exists();
+    }
+
     public static function isRoleUsed($roleId)
     {
         return DB::table('tb_employee')->where('role_id', $roleId)->exists();
@@ -219,7 +250,7 @@ class AdministratorModel
 
         if ($table['search'] !== '')
         {
-            $query->where('tb_position.name', 'like', '%'.$table['search'].'%');
+            $query->where('tb_position.name', 'like', self::containsPattern($table['search']));
         }
 
         self::applyTextFilter($query, ['tb_position.name'], $filters['name'] ?? null);

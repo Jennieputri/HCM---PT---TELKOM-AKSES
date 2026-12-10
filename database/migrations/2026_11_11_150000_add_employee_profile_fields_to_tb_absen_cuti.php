@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('tb_absen_cuti'))
+        {
+            return;
+        }
+
         Schema::table('tb_absen_cuti', function (Blueprint $table)
         {
             $table->string('band', 100)->nullable();
@@ -18,6 +23,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('tb_absen_cuti'))
+        {
+            return;
+        }
+
         Schema::table('tb_absen_cuti', function (Blueprint $table)
         {
             $table->dropColumn(['band', 'jabatan', 'unit_kerja']);

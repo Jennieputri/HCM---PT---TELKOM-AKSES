@@ -10,6 +10,7 @@ $(function ()
     var searchZoomLevel = 17;
     var popupLiftPixels = 80;
     var popupOptions = { className: 'sto-popup', minWidth: 220, maxWidth: 280, autoPanPaddingTopLeft: [16, 124], autoPanPaddingBottomRight: [64, 16] };
+    var isHcm = String($page.data('is-hcm')) === '1';
     var stoIdToDelete = null;
     var draftMarker = null;
 
@@ -76,7 +77,7 @@ $(function ()
             { data: 'alamat', className: 'cell-wrap', render: DataTable.render.text() },
             { data: 'latitude', render: renderCoordinate },
             { data: 'status', render: renderStatus },
-            { data: null, orderable: false, className: 'text-end', render: renderActionButtons }
+            { data: null, orderable: false, className: 'text-end', render: isHcm ? renderActionButtons : renderDetailButton }
         ]
     });
 
@@ -160,7 +161,7 @@ $(function ()
         var $address = createPopupMeta('geo-alt', sto.alamat);
         var $coordinate = createPopupMeta('crosshair', coordinateLabel(sto));
         var $detailButton = createPopupButton('Detail', 'eye', 'outline');
-        var $editButton = createPopupButton('Ubah', 'pencil', 'primary');
+        var $actions = $('<div class="sto-popup-actions"></div>').append($detailButton);
 
         $detailButton.on('click', function ()
         {
@@ -168,13 +169,18 @@ $(function ()
             showStoDetail(sto);
         });
 
-        $editButton.on('click', function ()
+        if (isHcm)
         {
-            stoMap.closePopup();
-            openEditForm(sto);
-        });
+            var $editButton = createPopupButton('Ubah', 'pencil', 'primary');
 
-        var $actions = $('<div class="sto-popup-actions"></div>').append($detailButton, $editButton);
+            $editButton.on('click', function ()
+            {
+                stoMap.closePopup();
+                openEditForm(sto);
+            });
+
+            $actions.append($editButton);
+        }
 
         return $('<div class="sto-popup-body"></div>').append($header, $title, $address, $coordinate, $actions)[0];
     }
@@ -238,7 +244,14 @@ $(function ()
     {
         var $header = $('<div class="sto-popup-header"></div>').append('<span class="sto-popup-eyebrow is-draft">Titik baru</span>');
         var $coordinate = createPopupMeta('crosshair', position.lat.toFixed(7) + ', ' + position.lng.toFixed(7));
-        var $hint = $('<p class="sto-popup-hint">Geser penanda untuk menyesuaikan posisi.</p>');
+        var $hint = $('<p class="sto-popup-hint">Geser penanda kalau posisinya belum pas.</p>');
+        var $popupBody = $('<div class="sto-popup-body"></div>').append($header, $coordinate, $hint);
+
+        if (! isHcm)
+        {
+            return $popupBody[0];
+        }
+
         var $addButton = createPopupButton('Tambah STO di sini', 'plus-lg', 'primary');
 
         $addButton.on('click', function ()
@@ -246,7 +259,7 @@ $(function ()
             openAddFormAt(draftMarker.getLatLng());
         });
 
-        return $('<div class="sto-popup-body"></div>').append($header, $coordinate, $hint, $('<div class="sto-popup-actions"></div>').append($addButton))[0];
+        return $popupBody.append($('<div class="sto-popup-actions"></div>').append($addButton))[0];
     }
 
     function placeDraftMarker(position)
@@ -357,7 +370,7 @@ $(function ()
 
         if (coordinate === null)
         {
-            showCoordinateError('Format salah. Isi latitude (-90 s/d 90) dan longitude (-180 s/d 180), contoh: -2.2096, 113.9135');
+            showCoordinateError('Koordinat salah. Tulis seperti ini: -2.2096, 113.9135');
 
             return;
         }

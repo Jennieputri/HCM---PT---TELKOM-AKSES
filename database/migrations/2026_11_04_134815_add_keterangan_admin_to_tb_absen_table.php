@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('tb_absen') || Schema::hasColumn('tb_absen', 'keterangan_admin'))
+        {
+            return;
+        }
+
         Schema::table('tb_absen', function (Blueprint $table)
         {
             $table->text('keterangan_admin')->nullable()->after('keterangan');

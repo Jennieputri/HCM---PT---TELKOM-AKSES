@@ -5,7 +5,7 @@
 
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-		<title>Register | HCM PT. Telkom Akses Branch Palangkaraya</title>
+		<title>Daftar Akun | HCM PT. Telkom Akses Branch Palangkaraya</title>
 
 		<link rel="icon" type="image/png" sizes="32x32" href="{{ asset("favicon-32x32.png") }}" />
 		<link rel="apple-touch-icon" href="{{ asset("logo-icon.png") }}" />
@@ -16,7 +16,7 @@
 
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
 
-		<link rel="stylesheet" href="{{ asset("assets/css/login.css") }}" />
+		<link rel="stylesheet" href="@versionedAsset("assets/css/login.css")" />
 	</head>
 
 	<body>
@@ -34,7 +34,7 @@
 
 						<div class="red-line"></div>
 
-						<p>Buat akun untuk mengakses Human Capital Management System PT. Telkom Akses Branch Palangkaraya.</p>
+						<p>Buat akun untuk mulai memakai HCM.</p>
 					</div>
 				</div>
 
@@ -43,7 +43,7 @@
 
 					<h2>Daftar Akun</h2>
 
-					<p class="login-description">Silakan lengkapi data untuk membuat akun.</p>
+					<p class="login-description">Isi semua data. Akun bisa dipakai setelah disetujui HCM.</p>
 
 					@include("partials.alerts")
 
@@ -61,7 +61,7 @@
 									id="nik"
 									name="nik"
 									value="{{ old("nik") }}"
-									placeholder="Masukkan NIK"
+									placeholder="Isi NIK Anda"
 									inputmode="numeric"
 									autocomplete="off"
 									required
@@ -80,7 +80,7 @@
 									id="no_ktp"
 									name="no_ktp"
 									value="{{ old("no_ktp") }}"
-									placeholder="Masukkan 16 digit Nomor KTP"
+									placeholder="Isi 16 angka nomor KTP"
 									inputmode="numeric"
 									minlength="16"
 									maxlength="16"
@@ -102,7 +102,7 @@
 									id="name"
 									name="name"
 									value="{{ old("name") }}"
-									placeholder="Masukkan nama lengkap"
+									placeholder="Isi nama sesuai KTP"
 									maxlength="100"
 									required
 								/>
@@ -115,7 +115,7 @@
 							<div class="input-group-custom">
 								<i class="bi bi-lock"></i>
 
-								<input type="password" id="password" name="password" placeholder="Masukkan Password" minlength="8" required />
+								<input type="password" id="password" name="password" placeholder="Minimal 8 karakter" minlength="8" required />
 
 								<button type="button" class="password-button" aria-label="Tampilkan password">
 									<i class="bi bi-eye" aria-hidden="true"></i>
@@ -124,7 +124,7 @@
 						</div>
 
 						<div class="form-group">
-							<label for="password_confirmation">Konfirmasi Password</label>
+							<label for="password_confirmation">Ulangi Password</label>
 
 							<div class="input-group-custom">
 								<i class="bi bi-lock-fill"></i>
@@ -133,7 +133,7 @@
 									type="password"
 									id="password_confirmation"
 									name="password_confirmation"
-									placeholder="Ulangi password"
+									placeholder="Ketik password yang sama"
 									required
 								/>
 							</div>
@@ -147,13 +147,13 @@
 					</form>
 
 					<div class="divider">
-						<span>sudah punya akun?</span>
+						<span>Sudah punya akun?</span>
 					</div>
 
 					<a href="{{ route("login") }}" class="btn-register">
 						<i class="bi bi-box-arrow-in-right"></i>
 
-						Kembali ke Login
+						Masuk
 					</a>
 
 					<div class="copyright">© 2026 PT. Telkom Akses Branch Palangkaraya</div>
@@ -161,7 +161,7 @@
 			</div>
 		</div>
 
-		<script src="{{ asset("assets/js/pages/auth-password-toggle.js") }}"></script>
-		<script src="{{ asset("assets/js/pages/auth-register.js") }}"></script>
+		<script src="@versionedAsset("assets/js/pages/auth-password-toggle.js")"></script>
+		<script src="@versionedAsset("assets/js/pages/auth-register.js")"></script>
 	</body>
 </html>

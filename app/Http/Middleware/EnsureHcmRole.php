@@ -19,7 +19,7 @@ class EnsureHcmRole
                 'ip'   => $request->ip(),
             ]);
 
-            abort(403, 'Halaman ini khusus untuk role HCM.');
+            abort(403, 'Halaman ini hanya untuk HCM.');
         }
 
         return $next($request);

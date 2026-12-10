@@ -7,7 +7,9 @@ use App\Models\AuthModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -26,9 +28,9 @@ class AuthController extends Controller
             'nik'      => 'required|integer|min:1|max:2147483647',
             'password' => 'required|string|max:255',
         ], [
-            'nik.required'      => 'NIK wajib diisi!',
-            'nik.integer'       => 'NIK harus berupa angka!',
-            'password.required' => 'Password wajib diisi!',
+            'nik.required'      => 'Isi NIK.',
+            'nik.integer'       => 'NIK hanya boleh angka.',
+            'password.required' => 'Isi password.',
         ]);
 
         $loginLockKey = 'login:'.$request->nik;
@@ -37,18 +39,23 @@ class AuthController extends Controller
         {
             $minutesLeft = ceil(RateLimiter::availableIn($loginLockKey) / 60);
 
+            Log::channel('security')->warning('login.locked', [
+                'username' => (int) $request->nik,
+                'ip'       => $request->ip(),
+            ]);
+
             return back()
-                ->withErrors(['login' => 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$minutesLeft.' menit.'])
+                ->withErrors(['login' => 'Terlalu sering salah. Coba lagi dalam '.$minutesLeft.' menit.'])
                 ->onlyInput('nik');
         }
 
         $employee = AuthModel::findByNik($request->nik);
 
-        if (! $employee || ! Hash::check($request->password, $employee->password))
+        if (! $this->passwordMatches($employee, $request->password))
         {
             RateLimiter::hit($loginLockKey, self::LOGIN_LOCK_SECONDS);
 
-            return back()->withErrors(['login' => 'NIK atau Password salah!'])->onlyInput('nik');
+            return back()->withErrors(['login' => 'NIK atau password salah.'])->onlyInput('nik');
         }
 
         if ((int) $employee->status !== AuthModel::STATUS_ACTIVE)
@@ -78,33 +85,91 @@ class AuthController extends Controller
             'name'     => 'required|string|max:100',
             'password' => 'required|string|min:8|max:255|confirmed',
         ], [
-            'nik.required'       => 'NIK wajib diisi!',
-            'nik.integer'        => 'NIK harus berupa angka!',
-            'no_ktp.required'    => 'Nomor KTP wajib diisi!',
-            'no_ktp.regex'       => 'Nomor KTP harus terdiri dari 16 digit angka!',
-            'name.required'      => 'Nama lengkap wajib diisi!',
-            'password.required'  => 'Password wajib diisi!',
-            'password.min'       => 'Password minimal 8 karakter!',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'nik.required'       => 'Isi NIK.',
+            'nik.integer'        => 'NIK hanya boleh angka.',
+            'no_ktp.required'    => 'Isi nomor KTP.',
+            'no_ktp.regex'       => 'Nomor KTP harus 16 angka.',
+            'name.required'      => 'Isi nama lengkap.',
+            'password.required'  => 'Isi password.',
+            'password.min'       => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Kedua password tidak sama.',
         ]);
 
         if (AuthModel::isNikRegistered($request->nik))
         {
-            return back()->withErrors(['nik' => 'NIK sudah terdaftar!'])->onlyInput('nik', 'name');
+            return back()->withErrors(['nik' => 'NIK ini sudah terdaftar.'])->onlyInput('nik', 'name');
         }
 
         AuthModel::register($request->nik, $request->no_ktp, $request->name, $request->password);
 
-        return redirect()->route('login')->with('success', 'Pendaftaran berhasil. Akun Anda menunggu persetujuan HCM sebelum bisa login.');
+        return redirect()->route('login')->with('success', 'Pendaftaran terkirim. Anda bisa masuk setelah disetujui HCM.');
+    }
+
+    public function password_edit()
+    {
+        return view('auth.change-password', [
+            'isRequired' => Auth::user()->must_change_password,
+        ]);
+    }
+
+    public function password_update(Request $request)
+    {
+        $employee = Auth::user();
+
+        $request->validate([
+            'current_password' => 'required|string|max:255|current_password',
+            'password'         => [
+                'required',
+                'string',
+                'max:72',
+                'confirmed',
+                'different:current_password',
+                'not_regex:/'.$employee->nik.'/',
+                Password::min(8)->letters()->numbers(),
+            ],
+        ], [
+            'current_password.required'         => 'Isi password saat ini.',
+            'current_password.current_password' => 'Password saat ini salah.',
+            'password.required'                 => 'Isi password baru.',
+            'password.confirmed'                => 'Kedua password tidak sama.',
+            'password.different'                => 'Password baru tidak boleh sama dengan yang lama.',
+            'password.not_regex'                => 'Password baru tidak boleh berisi NIK Anda.',
+            'password.min'                      => 'Password baru minimal 8 karakter.',
+            'password.max'                      => 'Password baru maksimal 72 karakter.',
+            'password.letters'                  => 'Password baru harus ada hurufnya.',
+            'password.numbers'                  => 'Password baru harus ada angkanya.',
+        ]);
+
+        $employee->changePassword($request->password);
+        $request->session()->regenerate();
+
+        Log::channel('security')->info('password.changed', [
+            'username' => $employee->nik,
+            'ip'       => $request->ip(),
+        ]);
+
+        return redirect()->route('home')->with('success', 'Password sudah diganti.');
+    }
+
+    private function passwordMatches(?AuthModel $employee, string $password)
+    {
+        if (! $employee)
+        {
+            Hash::make($password);
+
+            return false;
+        }
+
+        return Hash::check($password, (string) $employee->password);
     }
 
     private function inactiveAccountMessage(int $status)
     {
         return match ($status)
         {
-            AuthModel::STATUS_PENDING  => 'Akun Anda masih menunggu persetujuan HCM.',
-            AuthModel::STATUS_REJECTED => 'Pendaftaran akun Anda ditolak. Silakan hubungi HCM.',
-            default                    => 'Akun Anda tidak aktif!',
+            AuthModel::STATUS_PENDING  => 'Akun Anda belum disetujui HCM. Mohon tunggu.',
+            AuthModel::STATUS_REJECTED => 'Pendaftaran Anda ditolak. Hubungi HCM.',
+            default                    => 'Akun Anda tidak aktif. Hubungi HCM.',
         };
     }
 

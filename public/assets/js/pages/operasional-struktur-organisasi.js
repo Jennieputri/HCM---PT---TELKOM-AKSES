@@ -1,15 +1,55 @@
 var MAX_PHOTO_PREVIEW_BYTES = 5 * 1024 * 1024;
 
-function filterMemberCards(keyword)
+function memberMatches(memberCard, keyword)
 {
-    var normalizedKeyword = keyword.toLowerCase().trim();
+    var searchableText = [memberCard.dataset.nama, memberCard.dataset.jabatan, memberCard.dataset.subUnit].join(' ');
 
-    document.querySelectorAll('.kartu-karyawan').forEach(function (memberCard)
+    return searchableText.toLowerCase().includes(keyword);
+}
+
+function hideWithoutMatches($groups)
+{
+    $groups.each(function ()
     {
-        var searchableText = (memberCard.dataset.search || '').toLowerCase();
+        var hasMatch = $(this).find('.kartu-karyawan:not(.d-none)').length > 0;
 
-        memberCard.style.display = searchableText.includes(normalizedKeyword) ? '' : 'none';
+        $(this).toggleClass('d-none', ! hasMatch);
     });
+}
+
+function filterMemberCards(searchText)
+{
+    var keyword = searchText.toLowerCase().trim();
+    var $chart = $('#struktur-bagan');
+    var $memberCards = $chart.find('.kartu-karyawan');
+
+    $chart.find('.d-none').removeClass('d-none');
+    $chart.toggleClass('is-searching', keyword !== '');
+
+    if (keyword === '')
+    {
+        $('#struktur-search-status').text('');
+
+        return;
+    }
+
+    var $hiddenCards = $memberCards.filter(function ()
+    {
+        return ! memberMatches(this, keyword);
+    });
+
+    $hiddenCards.addClass('d-none');
+    hideWithoutMatches($chart.find('.struktur-pimpinan, .struktur-tim, .struktur-divisi'));
+    $('#struktur-search-status').text(($memberCards.length - $hiddenCards.length) + ' karyawan ditemukan');
+}
+
+function showMemberDetail(memberCard)
+{
+    showRecordDetail(memberCard.dataset.nama,
+    [
+        ['Jabatan', memberCard.dataset.jabatan],
+        ['Sub Unit', memberCard.dataset.subUnit]
+    ]);
 }
 
 function previewMemberPhoto(photoInput)
@@ -23,7 +63,7 @@ function previewMemberPhoto(photoInput)
 
     if (!selectedFile.type.startsWith('image/') || selectedFile.size > MAX_PHOTO_PREVIEW_BYTES)
     {
-        showMessage('Pilih file gambar dengan ukuran maksimal 5 MB.', 'danger');
+        showMessage('Pilih file gambar. Paling besar 5 MB.', 'error');
         photoInput.value = '';
 
         return;
@@ -45,6 +85,11 @@ $(function ()
     $('#cari-struktur').on('input', function ()
     {
         filterMemberCards(this.value);
+    });
+
+    $('.karyawan-nama').on('click', function ()
+    {
+        showMemberDetail(this.closest('.kartu-karyawan'));
     });
 
     $('.foto-input').on('change', function ()

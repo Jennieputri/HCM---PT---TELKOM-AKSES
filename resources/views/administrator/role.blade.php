@@ -1,6 +1,6 @@
 @extends("layouts")
 
-@section("title", "Data Role")
+@section("title", "Hak Akses")
 
 @section("content")
 	<div
@@ -13,8 +13,10 @@
 			<div class="card-header">
 				<div class="table-card-header">
 					<div>
-						<h3 class="card-title">Daftar Role</h3>
-						<p class="table-card-subtitle">Atur role yang menentukan hak akses karyawan.</p>
+						<h3 class="card-title">Daftar Hak Akses</h3>
+						<p class="table-card-subtitle">
+							Hak akses menentukan menu yang bisa dibuka. Hanya HCM yang bisa membuka menu Khusus HCM.
+						</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -33,7 +35,7 @@
 
 						<button type="button" id="btn-add-role" class="btn btn-primary">
 							<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-							Tambah Role
+							Tambah Hak Akses
 						</button>
 					</div>
 				</div>
@@ -43,13 +45,13 @@
 				<div class="filter-panel">
 					<div class="filter-row">
 						<div class="filter-field">
-							<label for="role-filter-name" class="form-label">Nama Role</label>
+							<label for="role-filter-name" class="form-label">Nama Hak Akses</label>
 							<input
 								type="search"
 								class="form-control"
 								id="role-filter-name"
 								name="name"
-								placeholder="Nama role"
+								placeholder="Nama hak akses"
 								data-filter
 							/>
 						</div>
@@ -61,7 +63,7 @@
 								class="form-control"
 								id="role-filter-created_by"
 								name="created_by"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -92,7 +94,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -103,7 +105,7 @@
 				<table id="role-table" class="table data-table align-middle w-100">
 					<thead>
 						<tr>
-							<th>Nama Role</th>
+							<th>Nama Hak Akses</th>
 							<th>Dibuat Oleh</th>
 							<th>Terakhir Diubah</th>
 							<th class="text-end">Aksi</th>
@@ -120,7 +122,7 @@
 			<div class="modal-content">
 				<form id="role-form" novalidate>
 					<div class="modal-header">
-						<h5 class="modal-title" id="role-form-title">Tambah Role</h5>
+						<h5 class="modal-title" id="role-form-title">Tambah Hak Akses</h5>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 					</div>
 
@@ -128,7 +130,7 @@
 						<input type="hidden" name="id" />
 
 						<div class="form-field">
-							<label for="role-name" class="form-label">Nama Role</label>
+							<label for="role-name" class="form-label">Nama Hak Akses</label>
 							<input
 								type="text"
 								class="form-control"
@@ -155,17 +157,17 @@
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h5 class="modal-title" id="role-delete-title">Hapus Role</h5>
+					<h5 class="modal-title" id="role-delete-title">Hapus Hak Akses</h5>
 					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 				</div>
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus role
+						Hapus hak akses
 						<strong id="role-delete-name"></strong>
 						?
 					</p>
-					<p class="text-secondary mb-0">Role yang masih dipakai karyawan tidak bisa dihapus.</p>
+					<p class="text-secondary mb-0">Kalau masih dipakai karyawan, hak akses tidak bisa dihapus.</p>
 				</div>
 
 				<div class="modal-footer">
@@ -178,5 +180,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/administrator-role.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/administrator-role.js")"></script>
 @endpush

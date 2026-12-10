@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BuildsDataTableQuery;
 use App\Services\AbsenPdfGenerator;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -16,6 +17,10 @@ class AbsenModel
     public const STATUS_APPROVED = 'Disetujui';
 
     public const STATUS_REJECTED = 'Ditolak';
+
+    private const PERSONAL_ABSENCE_TYPES = ['Cuti', 'Sakit'];
+
+    private const MAX_NOMOR_ATTEMPTS = 5;
 
     private const JENIS_SPECIFIC_COLUMNS = [
         'jenis_cuti',
@@ -66,11 +71,14 @@ class AbsenModel
     public static function list(array $table, array $filters, ?int $ownerNik)
     {
         $query = DB::table('tb_absen')
-            ->join('tb_employee', 'tb_employee.nik', '=', 'tb_absen.nik_karyawan')
+            ->leftJoin('tb_employee', 'tb_employee.nik', '=', 'tb_absen.nik_karyawan')
+            ->leftJoin('tb_employee as approver', 'approver.nik', '=', 'tb_absen.disetujui_oleh')
             ->select(
                 'tb_absen.id',
-                'tb_absen.nik_karyawan',
-                'tb_employee.name as nama_karyawan',
+                DB::raw("CONCAT(COALESCE(tb_employee.name, 'Karyawan tidak ditemukan'), ' (', tb_absen.nik_karyawan, ')') as karyawan"),
+                self::personLabel('approver', 'diproses_oleh'),
+                DB::raw('CASE WHEN tb_absen.surat_dokter_path IS NULL THEN 0 ELSE 1 END as has_surat_dokter'),
+                DB::raw("SUBSTR(tb_absen.surat_dokter_path, INSTR(tb_absen.surat_dokter_path, '.') + 1) as surat_dokter_extension"),
                 'tb_absen.jenis',
                 'tb_absen.tanggal_mulai',
                 'tb_absen.tanggal_selesai',
@@ -79,6 +87,7 @@ class AbsenModel
                 'tb_absen.keterangan',
                 'tb_absen.keterangan_admin',
                 'tb_absen.created_at',
+                'tb_absen.updated_at',
                 'tb_absen.jenis_cuti',
                 'tb_absen.lama_cuti',
                 'tb_absen.band',
@@ -104,7 +113,7 @@ class AbsenModel
 
         if ($table['search'] !== '')
         {
-            $search = '%'.$table['search'].'%';
+            $search = self::containsPattern($table['search']);
 
             $query->where(function ($searchQuery) use ($search)
             {
@@ -155,31 +164,92 @@ class AbsenModel
 
     public static function save(array $pengajuan, int $nik, ?object $existing, array $sppdKaryawan, ?string $suratDokterPath)
     {
-        $nomorDokumen = $existing ? $existing->nomor_dokumen : self::nextNomorDokumen();
-
         $absenData = array_merge(self::columnsForJenis($pengajuan, $sppdKaryawan, $suratDokterPath), [
             'nik_karyawan'     => $nik,
             'jenis'            => $pengajuan['jenis'],
-            'nomor_dokumen'    => $nomorDokumen,
             'status'           => self::STATUS_PENDING,
             'keterangan_admin' => null,
             'disetujui_oleh'   => null,
             'updated_at'       => now(),
         ]);
 
-        if ($existing)
+        if (! $existing)
         {
-            DB::table('tb_absen')
-                ->where('id', $existing->id)
-                ->where('status', self::STATUS_PENDING)
-                ->update($absenData);
-        }
-        else
-        {
-            DB::table('tb_absen')->insert($absenData + ['created_at' => now()]);
+            return self::insertWithNewNomor($absenData + ['created_at' => now()]);
         }
 
-        return $nomorDokumen;
+        DB::table('tb_absen')
+            ->where('id', $existing->id)
+            ->where('status', self::STATUS_PENDING)
+            ->update($absenData);
+
+        return $existing->nomor_dokumen;
+    }
+
+    private static function insertWithNewNomor(array $absenData)
+    {
+        return retry(self::MAX_NOMOR_ATTEMPTS, function () use ($absenData)
+        {
+            $nomorDokumen = self::nextNomorDokumen();
+
+            DB::table('tb_absen')->insert($absenData + ['nomor_dokumen' => $nomorDokumen]);
+
+            return $nomorDokumen;
+        }, 0, fn ($exception) => $exception instanceof UniqueConstraintViolationException);
+    }
+
+    public static function conflictingNomorDokumen(int $nik, string $startDate, string $endDate, ?int $ignoredId)
+    {
+        return DB::table('tb_absen')
+            ->where('nik_karyawan', $nik)
+            ->whereIn('jenis', self::PERSONAL_ABSENCE_TYPES)
+            ->whereIn('status', [self::STATUS_PENDING, self::STATUS_APPROVED])
+            ->where('tanggal_mulai', '<=', $endDate)
+            ->where('tanggal_selesai', '>=', $startDate)
+            ->when($ignoredId, fn ($query) => $query->where('id', '!=', $ignoredId))
+            ->value('nomor_dokumen');
+    }
+
+    public static function remainingAnnualLeave(int $nik)
+    {
+        $approvedDays = (int) DB::table('tb_absen')
+            ->where('nik_karyawan', $nik)
+            ->where('jenis', 'Cuti')
+            ->where('jenis_cuti', 'Tahunan')
+            ->where('status', self::STATUS_APPROVED)
+            ->whereYear('tanggal_mulai', now()->year)
+            ->sum('lama_cuti');
+
+        return max((int) config('absen.jatah_cuti_tahunan') - $approvedDays, 0);
+    }
+
+    public static function statusTotals(?int $ownerNik)
+    {
+        $totals = DB::table('tb_absen')
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->when($ownerNik, fn ($query) => $query->where('nik_karyawan', $ownerNik))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'pending'  => (int) ($totals[self::STATUS_PENDING] ?? 0),
+            'approved' => (int) ($totals[self::STATUS_APPROVED] ?? 0),
+            'rejected' => (int) ($totals[self::STATUS_REJECTED] ?? 0),
+            'total'    => (int) $totals->sum(),
+        ];
+    }
+
+    public static function pendingCount()
+    {
+        return DB::table('tb_absen')->where('status', self::STATUS_PENDING)->count();
+    }
+
+    public static function findSuratDokter(int $id)
+    {
+        return DB::table('tb_absen')
+            ->select('nik_karyawan', 'nomor_dokumen', 'surat_dokter_path')
+            ->where('id', $id)
+            ->first();
     }
 
     public static function delete(int $id, int $nik)
@@ -204,7 +274,7 @@ class AbsenModel
             ]) > 0;
     }
 
-    public static function reject(int $id, string $keteranganAdmin)
+    public static function reject(int $id, string $keteranganAdmin, int $reviewerNik)
     {
         return DB::table('tb_absen')
             ->where('id', $id)
@@ -212,6 +282,7 @@ class AbsenModel
             ->update([
                 'status'           => self::STATUS_REJECTED,
                 'keterangan_admin' => $keteranganAdmin,
+                'disetujui_oleh'   => $reviewerNik,
                 'updated_at'       => now(),
             ]) > 0;
     }

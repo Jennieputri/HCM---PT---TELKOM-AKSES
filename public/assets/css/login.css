@@ -14,6 +14,7 @@
     --auth-line: #e4e7ec;
     --auth-danger: #b42318;
     --auth-danger-soft: #fef3f2;
+    --auth-success: #157347;
     --auth-on-brand: #ffffff;
     --auth-on-brand-muted: rgba(255, 255, 255, 0.86);
     --auth-radius: 10px;
@@ -165,7 +166,7 @@ body
     display: block;
     width: 180px;
     max-width: 180px;
-    margin-left: 0;
+    margin-left: max(0px, calc((100% - 440px) / 2));
     margin-bottom: 48px;
 }
 
@@ -222,7 +223,7 @@ body
 {
     background: var(--auth-surface);
     border-color: var(--auth-brand);
-    box-shadow: 0 0 0 4px rgba(var(--auth-brand-rgb), 0.12);
+    box-shadow: 0 0 0 1px var(--auth-brand);
 }
 
 .input-group-custom > i
@@ -391,6 +392,30 @@ body
 input.input-error::placeholder
 {
     color: var(--auth-danger);
+}
+
+.field-hint,
+.field-error
+{
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.field-hint
+{
+    color: var(--auth-muted);
+}
+
+.field-error
+{
+    font-weight: 600;
+    color: var(--auth-danger);
+}
+
+.password-exit
+{
+    margin-top: 16px;
 }
 
 @keyframes auth-rise

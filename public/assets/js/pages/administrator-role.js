@@ -42,21 +42,21 @@ $(function ()
 
     $('#btn-add-role').on('click', function ()
     {
-        openFormModal('Tambah Role');
+        openFormModal('Tambah Hak Akses');
     });
 
     $('#role-table').on('click', '.btn-detail', function ()
     {
         var role = rowData(this);
 
-        showRecordDetail(role.name, [['Nama Role', role.name]], role);
+        showRecordDetail(role.name, [['Nama Hak Akses', role.name]], role);
     });
 
     $('#role-table').on('click', '.btn-edit', function ()
     {
         var role = rowData(this);
 
-        openFormModal('Ubah Role');
+        openFormModal('Ubah Hak Akses');
 
         $form.find('[name="id"]').val(role.id);
         $form.find('[name="name"]').val(role.name);

@@ -7,7 +7,7 @@
 
 		<title>@yield("title") | HCM PT. Telkom Akses Branch Palangkaraya</title>
 
-		<script src="{{ asset("assets/js/color-mode.js") }}"></script>
+		<script src="@versionedAsset("assets/js/color-mode.js")"></script>
 
 		<link rel="icon" type="image/png" sizes="32x32" href="{{ asset("favicon-32x32.png") }}" />
 		<link rel="apple-touch-icon" href="{{ asset("logo-icon.png") }}" />
@@ -25,19 +25,20 @@
 		/>
 		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
 
-		<link rel="stylesheet" href="{{ asset("assets/css/adminlte.min.css") }}" />
-		<link rel="stylesheet" href="{{ asset("assets/css/hcm.css") }}" />
+		<link rel="stylesheet" href="@versionedAsset("assets/css/adminlte.min.css")" />
+		<link rel="stylesheet" href="@versionedAsset("assets/css/hcm.css")" />
+		<link rel="stylesheet" href="@versionedAsset("assets/css/hcm-alert.css")" />
 
 		@stack("styles")
 	</head>
 
-	<body class="layout-fixed sidebar-expand-lg">
+	<body class="layout-fixed fixed-header sidebar-expand-lg">
 		<div class="app-wrapper">
 			<nav class="app-header navbar navbar-expand bg-body">
 				<div class="container-fluid">
 					<ul class="navbar-nav">
 						<li class="nav-item">
-							<a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Buka tutup menu">
+							<a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Buka atau tutup menu">
 								<i class="bi bi-list"></i>
 							</a>
 						</li>
@@ -78,6 +79,11 @@
 								</li>
 
 								<li class="user-footer">
+									<a href="{{ route("password.edit") }}" class="btn btn-secondary w-100 mb-2">
+										<i class="bi bi-key me-1" aria-hidden="true"></i>
+										Ganti Password
+									</a>
+
 									<form action="{{ route("logout") }}" method="POST">
 										@csrf
 
@@ -135,7 +141,14 @@
 									class="nav-link {{ request()->routeIs("operasional.absen") ? "active" : "" }}"
 								>
 									<i class="nav-icon bi bi-calendar2-check tone-teal" aria-hidden="true"></i>
-									<p>Data Absen</p>
+									<p>
+										Absen
+										@if ($pendingAbsenCount > 0)
+											<span class="nav-badge" id="menu-badge-absen" title="Absen yang belum diproses">
+												{{ $pendingAbsenCount }}
+											</span>
+										@endif
+									</p>
 								</a>
 							</li>
 
@@ -145,7 +158,7 @@
 									class="nav-link {{ request()->routeIs("operasional.alat-kerja") ? "active" : "" }}"
 								>
 									<i class="nav-icon bi bi-tools tone-violet" aria-hidden="true"></i>
-									<p>Data Alat Kerja</p>
+									<p>Alat Kerja</p>
 								</a>
 							</li>
 
@@ -155,12 +168,12 @@
 									class="nav-link {{ request()->routeIs("operasional.sto") ? "active" : "" }}"
 								>
 									<i class="nav-icon bi bi-geo-alt tone-sky" aria-hidden="true"></i>
-									<p>Data STO</p>
+									<p>STO</p>
 								</a>
 							</li>
 
 							@if ($isHcm)
-								<li class="nav-header">ADMINISTRATOR</li>
+								<li class="nav-header">KHUSUS HCM</li>
 
 								<li class="nav-item">
 									<a
@@ -171,7 +184,7 @@
 										<p>
 											Persetujuan Akun
 											@if ($pendingApprovalCount > 0)
-												<span class="nav-badge" aria-label="{{ $pendingApprovalCount }} akun menunggu persetujuan">
+												<span class="nav-badge" id="menu-badge-approval" title="Pendaftar yang belum diproses">
 													{{ $pendingApprovalCount }}
 												</span>
 											@endif
@@ -185,7 +198,7 @@
 										class="nav-link {{ request()->routeIs("administrator.employee") ? "active" : "" }}"
 									>
 										<i class="nav-icon bi bi-people tone-teal" aria-hidden="true"></i>
-										<p>Data Karyawan</p>
+										<p>Karyawan</p>
 									</a>
 								</li>
 
@@ -195,7 +208,7 @@
 										class="nav-link {{ request()->routeIs("administrator.role") ? "active" : "" }}"
 									>
 										<i class="nav-icon bi bi-shield-lock tone-violet" aria-hidden="true"></i>
-										<p>Data Role</p>
+										<p>Hak Akses</p>
 									</a>
 								</li>
 
@@ -205,7 +218,7 @@
 										class="nav-link {{ request()->routeIs("administrator.position") ? "active" : "" }}"
 									>
 										<i class="nav-icon bi bi-person-badge tone-berry" aria-hidden="true"></i>
-										<p>Data Position</p>
+										<p>Jabatan</p>
 									</a>
 								</li>
 							@endif
@@ -272,7 +285,7 @@
 				</section>
 
 				<section class="record-detail-section" id="record-detail-audit">
-					<h6 class="record-detail-heading">Riwayat Data</h6>
+					<h6 class="record-detail-heading">Riwayat Perubahan</h6>
 					<dl class="record-detail-list" id="record-detail-audit-list"></dl>
 				</section>
 			</div>
@@ -280,7 +293,7 @@
 
 		<script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"></script>
-		<script src="{{ asset("assets/js/adminlte.min.js") }}"></script>
+		<script src="@versionedAsset("assets/js/adminlte.min.js")"></script>
 		<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/i18n/id.js"></script>
@@ -289,8 +302,15 @@
 		<script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-		<script src="{{ asset("assets/js/hcm-ajax.js") }}"></script>
-		<script src="{{ asset("assets/js/theme-toggle.js") }}"></script>
+		<script src="@versionedAsset("assets/js/hcm-alert.js")"></script>
+		<script src="@versionedAsset("assets/js/hcm-ajax.js")"></script>
+
+		@if (session("success"))
+			<div id="flash-alert" hidden data-display="toast" data-messages="{{ json_encode([session("success")]) }}"></div>
+			<script src="@versionedAsset("assets/js/flash-alert.js")"></script>
+		@endif
+
+		<script src="@versionedAsset("assets/js/theme-toggle.js")"></script>
 		@stack("scripts")
 	</body>
 </html>

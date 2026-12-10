@@ -22,14 +22,14 @@ class DataGuard
 
         if (! $user)
         {
-            return response()->json(['message' => 'Sesi login tidak ditemukan. Silakan login kembali.'], 401);
+            return response()->json(['message' => 'Anda sudah keluar. Silakan masuk lagi.'], 401);
         }
 
         $rateLimitKey = 'data-guard:'.$user->nik;
 
         if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_REQUESTS_PER_MINUTE))
         {
-            return response()->json(['message' => 'Terlalu banyak permintaan. Coba lagi sebentar.'], 429);
+            return response()->json(['message' => 'Terlalu sering mencoba. Tunggu 1 menit, lalu coba lagi.'], 429);
         }
 
         RateLimiter::hit($rateLimitKey, 60);

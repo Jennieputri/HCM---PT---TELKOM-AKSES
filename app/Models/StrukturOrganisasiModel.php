@@ -13,23 +13,67 @@ class StrukturOrganisasiModel
 
     private const PM_TEAMS = ['Drafter', 'Surveyor'];
 
-    private const BRANCH_TEAMS = ['Officer 1', 'Officer 3', 'Korlap', 'Staff'];
+    private const BRANCH_TEAMS = [
+        'Officer 1',
+        'Officer 3',
+        'Korlap',
+        'Koordinator Pihak Ke 3',
+        'Koordinator Helpdesk',
+        'Staff',
+    ];
+
+    private const SUBORDINATE_TEAMS = ['Koordinator Helpdesk' => 'Helpdesk'];
+
+    private const WIDE_TEAM_SHARE = 0.25;
 
     public static function chart()
     {
         $visibleMembers = DB::table('tb_struktur_organisasi')
-            ->select('id', 'nama', 'nama_jabatan', 'level_jabatan', 'sub_unit')
+            ->select('nama', 'nama_jabatan', 'level_jabatan', 'sub_unit')
             ->orderBy('id')
             ->get()
             ->reject(fn ($member) => self::isTechnician($member))
             ->values();
 
+        $divisions = [
+            self::division('Manager Branch', $visibleMembers, self::BRANCH_MANAGER_PATTERN, self::BRANCH_TEAMS),
+            self::division('Project Manager', $visibleMembers, self::PM_PATTERN, self::PM_TEAMS),
+        ];
+
         return [
-            'totalMembers'   => $visibleMembers->count(),
-            'projectManager' => self::matchingPosition($visibleMembers, self::PM_PATTERN),
-            'branchManager'  => self::matchingPosition($visibleMembers, self::BRANCH_MANAGER_PATTERN),
-            'pmTeams'        => self::teams($visibleMembers, self::PM_TEAMS),
-            'branchTeams'    => self::teams($visibleMembers, self::BRANCH_TEAMS),
+            'divisions'    => $divisions,
+            'totalMembers' => collect($divisions)->sum('jumlah'),
+        ];
+    }
+
+    private static function division(string $name, Collection $members, string $leaderPattern, array $teamNames)
+    {
+        $leaders          = self::matchingPosition($members, $leaderPattern);
+        $teams            = collect($teamNames)->map(fn ($teamName) => self::team($members, $teamName));
+        $teamMembersTotal = $teams->sum('jumlah');
+
+        return [
+            'nama'     => $name,
+            'pimpinan' => $leaders,
+            'jumlah'   => $leaders->count() + $teamMembersTotal,
+            'tim'      => $teams->map(fn ($team) => [
+                ...$team,
+                'lebar' => $team['jumlah'] > $teamMembersTotal * self::WIDE_TEAM_SHARE,
+            ]),
+        ];
+    }
+
+    private static function team(Collection $members, string $teamName)
+    {
+        $teamMembers     = $members->filter(fn ($member) => stripos(trim((string) $member->nama_jabatan), $teamName) === 0)->values();
+        $subordinateName = self::SUBORDINATE_TEAMS[$teamName] ?? null;
+        $subordinateTeam = $subordinateName ? self::team($members, $subordinateName) : null;
+
+        return [
+            'nama'    => $teamName,
+            'anggota' => $teamMembers,
+            'bawahan' => $subordinateTeam,
+            'jumlah'  => $teamMembers->count() + ($subordinateTeam['jumlah'] ?? 0),
         ];
     }
 
@@ -42,13 +86,5 @@ class StrukturOrganisasiModel
     private static function matchingPosition(Collection $members, string $positionPattern)
     {
         return $members->filter(fn ($member) => preg_match($positionPattern, (string) $member->nama_jabatan))->values();
-    }
-
-    private static function teams(Collection $members, array $teamNames)
-    {
-        return array_map(fn ($teamName) => [
-            'nama'    => $teamName,
-            'anggota' => $members->filter(fn ($member) => stripos((string) $member->nama_jabatan, $teamName) !== false)->values(),
-        ], $teamNames);
     }
 }

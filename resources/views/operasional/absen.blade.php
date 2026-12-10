@@ -1,6 +1,6 @@
 @extends("layouts")
 
-@section("title", "Data Absen")
+@section("title", "Absen")
 
 @section("content")
 	<div
@@ -11,6 +11,8 @@
 		data-save-url="{{ route("ajax.operasional.absen.save") }}"
 		data-delete-url="{{ route("ajax.operasional.absen.delete") }}"
 		data-approve-url="{{ route("ajax.operasional.absen.approve") }}"
+		data-download-url="{{ route("operasional.absen.download", ["id" => "ABSEN_ID"]) }}"
+		data-surat-dokter-url="{{ route("operasional.absen.surat-dokter", ["id" => "ABSEN_ID"]) }}"
 		data-reject-url="{{ route("ajax.operasional.absen.reject") }}"
 	>
 		<div class="card table-card mb-4">
@@ -18,7 +20,7 @@
 				<div class="table-card-header">
 					<div>
 						<h3 class="card-title">Daftar Absen</h3>
-						<p class="table-card-subtitle">Data SPPD, sakit, dan cuti karyawan.</p>
+						<p class="table-card-subtitle">Pengajuan cuti, sakit, dan perjalanan dinas (SPPD).</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -38,7 +40,7 @@
 						@unless (auth()->user()->isHcm())
 							<button type="button" id="btn-add-absen" class="btn btn-primary">
 								<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-								Tambah Absen
+								Ajukan Absen
 							</button>
 						@endunless
 					</div>
@@ -55,7 +57,7 @@
 								class="form-control"
 								id="absen-filter-karyawan"
 								name="karyawan"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -81,13 +83,13 @@
 						</div>
 
 						<div class="filter-field">
-							<label for="absen-filter-nomor_dokumen" class="form-label">No. Dokumen</label>
+							<label for="absen-filter-nomor_dokumen" class="form-label">Nomor Dokumen</label>
 							<input
 								type="search"
 								class="form-control"
 								id="absen-filter-nomor_dokumen"
 								name="nomor_dokumen"
-								placeholder="No. dokumen"
+								placeholder="Nomor dokumen"
 								data-filter
 							/>
 						</div>
@@ -105,7 +107,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -118,12 +120,11 @@
 						<thead>
 							<tr>
 								<th>No.</th>
-								<th>NIK</th>
-								<th>Nama</th>
+								<th>Karyawan</th>
 								<th>Jenis</th>
 								<th>Tanggal Mulai</th>
 								<th>Tanggal Selesai</th>
-								<th>No. Dokumen</th>
+								<th>Nomor Dokumen</th>
 								<th>Status</th>
 								<th class="text-end">Aksi</th>
 							</tr>
@@ -140,7 +141,7 @@
 			<div class="modal-content">
 				<form id="absen-form" enctype="multipart/form-data" novalidate>
 					<div class="modal-header">
-						<h5 class="modal-title fw-bold" id="absen-form-title">Tambah Absen</h5>
+						<h5 class="modal-title fw-bold" id="absen-form-title">Ajukan Absen</h5>
 
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 					</div>
@@ -153,10 +154,10 @@
 								class="form-control"
 								id="absen-nomor-dokumen"
 								name="nomor_dokumen"
-								placeholder="Nomor dokumen dibuat otomatis"
+								placeholder="Terisi otomatis"
 								readonly
 							/>
-							<small class="text-muted">Nomor dokumen dibuat otomatis oleh sistem.</small>
+							<small class="text-muted">Nomor ini dibuat otomatis.</small>
 						</div>
 
 						<div id="cuti-jenis-wrapper" class="form-field mb-4 d-none">
@@ -165,7 +166,7 @@
 								<option value="">Pilih jenis cuti</option>
 								<option value="Tahunan">Tahunan</option>
 								<option value="Besar">Besar</option>
-								<option value="CAP">CAP</option>
+								<option value="CAP">CAP (Alasan Penting)</option>
 								<option value="Sakit">Sakit</option>
 								<option value="Bersalin">Bersalin</option>
 								<option value="Haid">Haid</option>
@@ -180,28 +181,23 @@
 								<select class="form-select" id="absen-jenis" name="jenis" required>
 									<option value="">Pilih jenis absen</option>
 									<option value="Cuti">Cuti</option>
-									<option value="SPPD">SPPD</option>
+									<option value="SPPD">SPPD (Perjalanan Dinas)</option>
 									<option value="Sakit">Sakit</option>
 								</select>
 
-								<div class="invalid-feedback">Silakan pilih jenis absen terlebih dahulu.</div>
+								<div class="invalid-feedback">Pilih jenis absen dulu.</div>
 							</div>
 
 							<div class="alert alert-light border mt-3 mb-0">
 								<i class="bi bi-info-circle me-2"></i>
-								Pilih jenis absen, kemudian tekan
-								<strong>Selanjutnya</strong>
+								Pilih jenis absen, lalu tekan
+								<strong>Lanjut</strong>
 								untuk mengisi formulir.
 							</div>
 						</div>
 
 						<div id="absen-step-form" class="d-none">
 							<section id="absen-form-cuti" class="d-none">
-								<div class="alert alert-danger py-2">
-									<i class="bi bi-calendar-check me-2"></i>
-									<strong>FORM PENGAJUAN CUTI</strong>
-								</div>
-
 								<div class="row g-3">
 									<div class="col-12">
 										<h6 class="fw-bold border-bottom pb-2">Data Karyawan</h6>
@@ -225,7 +221,7 @@
 											id="cuti-band"
 											name="band"
 											maxlength="100"
-											placeholder="Masukkan band"
+											placeholder="Isi band Anda"
 										/>
 									</div>
 
@@ -237,7 +233,7 @@
 											id="cuti-jabatan"
 											name="jabatan"
 											maxlength="150"
-											placeholder="Masukkan jabatan"
+											placeholder="Isi jabatan Anda"
 										/>
 									</div>
 
@@ -249,12 +245,12 @@
 											id="cuti-unit-kerja"
 											name="unit_kerja"
 											maxlength="150"
-											placeholder="Masukkan unit kerja"
+											placeholder="Isi unit kerja Anda"
 										/>
 									</div>
 
 									<div class="col-12">
-										<h6 class="fw-bold border-bottom pb-2">Data Pengajuan Cuti</h6>
+										<h6 class="fw-bold border-bottom pb-2">Data Cuti</h6>
 									</div>
 
 									<div class="col-md-4 form-field">
@@ -265,21 +261,21 @@
 											id="cuti-lama"
 											name="lama_cuti"
 											min="1"
-											placeholder="Terhitung otomatis"
+											placeholder="Terisi otomatis"
 											readonly
 											required
 										/>
-										<small class="text-muted">Dihitung otomatis berdasarkan tanggal mulai dan selesai.</small>
+										<small class="leave-balance-hint" id="cuti-sisa" role="status">Dihitung otomatis dari tanggal cuti.</small>
 									</div>
 
 									<div class="col-md-4 form-field">
-										<label for="cuti-mulai" class="form-label">Mulai Tanggal</label>
+										<label for="cuti-mulai" class="form-label">Tanggal Mulai</label>
 										<input type="date" class="form-control" id="cuti-mulai" name="cuti_tanggal_mulai" required />
 										<div class="invalid-feedback">Pilih tanggal mulai cuti.</div>
 									</div>
 
 									<div class="col-md-4 form-field">
-										<label for="cuti-selesai" class="form-label">Sampai Dengan</label>
+										<label for="cuti-selesai" class="form-label">Tanggal Selesai</label>
 										<input type="date" class="form-control" id="cuti-selesai" name="cuti_tanggal_selesai" required />
 										<div class="invalid-feedback">Pilih tanggal selesai cuti.</div>
 									</div>
@@ -287,41 +283,41 @@
 									<div class="col-md-6 form-field">
 										<label for="cuti-alamat" class="form-label">Alamat Selama Cuti</label>
 										<textarea class="form-control" id="cuti-alamat" name="alamat_selama_cuti" rows="2" required></textarea>
-										<div class="invalid-feedback">Masukkan alamat selama cuti.</div>
+										<div class="invalid-feedback">Isi alamat selama cuti.</div>
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="cuti-telepon" class="form-label">Telepon</label>
-										<input type="text" class="form-control" id="cuti-telepon" name="telepon_cuti" maxlength="20" required />
-										<div class="invalid-feedback">Masukkan nomor telepon.</div>
+										<label for="cuti-telepon" class="form-label">Nomor HP Selama Cuti</label>
+										<input type="tel" class="form-control" id="cuti-telepon" name="telepon_cuti" maxlength="20" required />
+										<div class="invalid-feedback">Isi nomor HP yang bisa dihubungi.</div>
 									</div>
 
 									<div class="col-12">
-										<h6 class="fw-bold border-bottom pb-2">Perjalanan Cuti Berangkat</h6>
-										<small class="text-muted">Isi tanggal perjalanan jika ada.</small>
+										<h6 class="fw-bold border-bottom pb-2">Perjalanan Berangkat</h6>
+										<small class="text-muted">Isi kalau Anda bepergian. Boleh dikosongkan.</small>
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="cuti-berangkat-mulai" class="form-label">Mulai Tanggal</label>
+										<label for="cuti-berangkat-mulai" class="form-label">Tanggal Mulai</label>
 										<input type="date" class="form-control" id="cuti-berangkat-mulai" name="perjalanan_berangkat_mulai" />
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="cuti-berangkat-selesai" class="form-label">Sampai Dengan</label>
+										<label for="cuti-berangkat-selesai" class="form-label">Tanggal Selesai</label>
 										<input type="date" class="form-control" id="cuti-berangkat-selesai" name="perjalanan_berangkat_selesai" />
 									</div>
 
 									<div class="col-12">
-										<h6 class="fw-bold border-bottom pb-2">Perjalanan Cuti Pulang</h6>
+										<h6 class="fw-bold border-bottom pb-2">Perjalanan Pulang</h6>
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="cuti-pulang-mulai" class="form-label">Mulai Tanggal</label>
+										<label for="cuti-pulang-mulai" class="form-label">Tanggal Mulai</label>
 										<input type="date" class="form-control" id="cuti-pulang-mulai" name="perjalanan_pulang_mulai" />
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="cuti-pulang-selesai" class="form-label">Sampai Dengan</label>
+										<label for="cuti-pulang-selesai" class="form-label">Tanggal Selesai</label>
 										<input type="date" class="form-control" id="cuti-pulang-selesai" name="perjalanan_pulang_selesai" />
 									</div>
 
@@ -335,17 +331,12 @@
 											maxlength="1000"
 											required
 										></textarea>
-										<div class="invalid-feedback">Masukkan alasan cuti.</div>
+										<div class="invalid-feedback">Isi alasan cuti.</div>
 									</div>
 								</div>
 							</section>
 
 							<section id="absen-form-sppd" class="d-none">
-								<div class="alert alert-danger py-2">
-									<i class="bi bi-briefcase me-2"></i>
-									<strong>FORM SURAT TUGAS / SPPD</strong>
-								</div>
-
 								<div class="row g-3">
 									<div class="col-md-6 form-field">
 										<label for="sppd-tanggal-surat" class="form-label">Tanggal Surat</label>
@@ -354,20 +345,20 @@
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="sppd-perihal" class="form-label">Perihal Pekerjaan</label>
+										<label for="sppd-perihal" class="form-label">Tugas yang Dikerjakan</label>
 										<input type="text" class="form-control" id="sppd-perihal" name="perihal_pekerjaan" maxlength="255" required />
-										<div class="invalid-feedback">Masukkan perihal pekerjaan.</div>
+										<div class="invalid-feedback">Isi tugas yang dikerjakan.</div>
 									</div>
 
 									<div class="col-12 form-field">
-										<label for="sppd-lokasi" class="form-label">Dilokasi</label>
+										<label for="sppd-lokasi" class="form-label">Lokasi Tugas</label>
 										<input type="text" class="form-control" id="sppd-lokasi" name="lokasi_pekerjaan" maxlength="255" required />
-										<div class="invalid-feedback">Masukkan lokasi pekerjaan.</div>
+										<div class="invalid-feedback">Isi lokasi tugas.</div>
 									</div>
 
 									<div class="col-12">
-										<h6 class="fw-bold border-bottom pb-2">Daftar Karyawan yang Ditugaskan</h6>
-										<small class="text-muted">Isi satu sampai tiga karyawan sesuai daftar pada surat tugas.</small>
+										<h6 class="fw-bold border-bottom pb-2">Karyawan yang Bertugas</h6>
+										<small class="text-muted">Isi 1 sampai 3 karyawan.</small>
 									</div>
 
 									<div class="col-12">
@@ -378,7 +369,7 @@
 														<th>No.</th>
 														<th>NIK</th>
 														<th>Nama</th>
-														<th>Jabatan / Position</th>
+														<th>Jabatan</th>
 														<th>Kota Asal</th>
 														<th>Kota Tujuan</th>
 													</tr>
@@ -388,19 +379,49 @@
 														<tr>
 															<td>{{ $i + 1 }}</td>
 															<td>
-																<input type="text" class="form-control" name="sppd_karyawan[{{ $i }}][nik]" maxlength="30" />
+																<input
+																	type="text"
+																	class="form-control"
+																	name="sppd_karyawan[{{ $i }}][nik]"
+																	aria-label="NIK karyawan {{ $i + 1 }}"
+																	maxlength="30"
+																/>
 															</td>
 															<td>
-																<input type="text" class="form-control" name="sppd_karyawan[{{ $i }}][nama]" maxlength="150" />
+																<input
+																	type="text"
+																	class="form-control"
+																	name="sppd_karyawan[{{ $i }}][nama]"
+																	aria-label="Nama karyawan {{ $i + 1 }}"
+																	maxlength="150"
+																/>
 															</td>
 															<td>
-																<input type="text" class="form-control" name="sppd_karyawan[{{ $i }}][position]" maxlength="150" />
+																<input
+																	type="text"
+																	class="form-control"
+																	name="sppd_karyawan[{{ $i }}][position]"
+																	aria-label="Jabatan karyawan {{ $i + 1 }}"
+																	maxlength="150"
+																/>
 															</td>
 															<td>
-																<input type="text" class="form-control" name="sppd_karyawan[{{ $i }}][kota_asal]" maxlength="150" />
+																<input
+																	type="text"
+																	class="form-control"
+																	name="sppd_karyawan[{{ $i }}][kota_asal]"
+																	aria-label="Kota asal karyawan {{ $i + 1 }}"
+																	maxlength="150"
+																/>
 															</td>
 															<td>
-																<input type="text" class="form-control" name="sppd_karyawan[{{ $i }}][kota_tujuan]" maxlength="150" />
+																<input
+																	type="text"
+																	class="form-control"
+																	name="sppd_karyawan[{{ $i }}][kota_tujuan]"
+																	aria-label="Kota tujuan karyawan {{ $i + 1 }}"
+																	maxlength="150"
+																/>
 															</td>
 														</tr>
 													@endfor
@@ -410,25 +431,20 @@
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="sppd-mulai" class="form-label">Tanggal Mulai Penugasan</label>
+										<label for="sppd-mulai" class="form-label">Tanggal Mulai Tugas</label>
 										<input type="date" class="form-control" id="sppd-mulai" name="sppd_tanggal_mulai" required />
-										<div class="invalid-feedback">Pilih tanggal mulai penugasan.</div>
+										<div class="invalid-feedback">Pilih tanggal mulai tugas.</div>
 									</div>
 
 									<div class="col-md-6 form-field">
-										<label for="sppd-selesai" class="form-label">Tanggal Selesai Penugasan</label>
+										<label for="sppd-selesai" class="form-label">Tanggal Selesai Tugas</label>
 										<input type="date" class="form-control" id="sppd-selesai" name="sppd_tanggal_selesai" required />
-										<div class="invalid-feedback">Pilih tanggal selesai penugasan.</div>
+										<div class="invalid-feedback">Pilih tanggal selesai tugas.</div>
 									</div>
 								</div>
 							</section>
 
 							<section id="absen-form-sakit" class="d-none">
-								<div class="alert alert-danger py-2">
-									<i class="bi bi-heart-pulse me-2"></i>
-									<strong>FORM PENGAJUAN SAKIT</strong>
-								</div>
-
 								<div class="row g-3">
 									<div class="col-md-6 form-field">
 										<label for="absen-tanggal-mulai" class="form-label">Tanggal Mulai</label>
@@ -443,17 +459,17 @@
 									</div>
 
 									<div class="col-12 form-field">
-										<label for="absen-keterangan" class="form-label">Keterangan</label>
+										<label for="absen-keterangan" class="form-label">Keterangan Sakit</label>
 										<textarea
 											class="form-control"
 											id="absen-keterangan"
 											name="keterangan"
 											rows="3"
 											maxlength="1000"
-											placeholder="Masukkan keterangan sakit"
+											placeholder="Contoh: demam sejak kemarin"
 											required
 										></textarea>
-										<div class="invalid-feedback">Masukkan keterangan.</div>
+										<div class="invalid-feedback">Isi keterangan sakit.</div>
 									</div>
 
 									<div class="col-12 form-field">
@@ -468,7 +484,7 @@
 											name="surat_dokter"
 											accept=".pdf,.jpg,.jpeg,.png"
 										/>
-										<small class="text-muted">Format PDF, JPG, atau PNG. Maksimal 2 MB.</small>
+										<small class="text-muted">File PDF, JPG, atau PNG. Paling besar 2 MB.</small>
 									</div>
 								</div>
 							</section>
@@ -479,13 +495,18 @@
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
 
 						<button type="button" class="btn btn-primary" id="btn-absen-selanjutnya">
-							Selanjutnya
+							Lanjut
 							<i class="bi bi-arrow-right ms-1"></i>
 						</button>
 					</div>
 
 					<div class="modal-footer d-none" id="absen-footer-form">
 						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+
+						<button type="button" class="btn btn-secondary" id="btn-absen-kembali">
+							<i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+							Ganti Jenis
+						</button>
 
 						<button type="submit" class="btn btn-primary" id="btn-absen-ajukan">
 							<i class="bi bi-send me-1"></i>
@@ -497,23 +518,38 @@
 		</div>
 	</div>
 
-	<div class="modal fade" id="absen-approval-modal" tabindex="-1" aria-hidden="true">
+	<div
+		class="modal fade"
+		id="absen-approval-modal"
+		tabindex="-1"
+		aria-labelledby="absen-approval-title"
+		aria-hidden="true"
+	>
 		<div class="modal-dialog modal-lg modal-dialog-centered">
 			<div class="modal-content">
 				<div class="modal-header">
+					<h5 class="modal-title" id="absen-approval-title">Setujui atau Tolak</h5>
 					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 				</div>
 
 				<div class="modal-body">
+					<dl class="record-detail-list approval-summary" id="absen-approval-summary"></dl>
+
+					<button type="button" class="btn btn-secondary d-none mb-3" id="btn-approval-surat-dokter">
+						<i class="bi bi-file-earmark-medical me-1" aria-hidden="true"></i>
+						Unduh Surat Dokter
+					</button>
+
 					<div class="form-field">
-						<label for="absen-approval-keterangan" class="form-label">Keterangan</label>
+						<label for="absen-approval-keterangan" class="form-label">Catatan HCM</label>
 
 						<textarea
 							class="form-control"
 							id="absen-approval-keterangan"
+							name="keterangan_admin"
 							rows="4"
 							maxlength="1000"
-							placeholder="Masukkan keterangan persetujuan atau penolakan..."
+							placeholder="Tulis alasan setuju atau tolak"
 						></textarea>
 					</div>
 				</div>
@@ -544,10 +580,11 @@
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus absen
+						Hapus absen
 						<strong id="absen-delete-name"></strong>
 						?
 					</p>
+					<p class="text-secondary mb-0">Data yang dihapus tidak bisa dikembalikan.</p>
 				</div>
 
 				<div class="modal-footer">
@@ -561,5 +598,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/operasional-absen.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/operasional-absen.js")"></script>
 @endpush

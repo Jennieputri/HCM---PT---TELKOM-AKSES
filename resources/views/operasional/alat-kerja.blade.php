@@ -1,10 +1,12 @@
 @extends("layouts")
 
-@section("title", "Data Alat Kerja")
+@section("title", "Alat Kerja")
 
 @section("content")
 	<div
 		id="alat-kerja-page"
+		data-is-hcm="{{ auth()->user()->isHcm() ? "1" : "0" }}"
+		data-user-nik="{{ auth()->user()->nik }}"
 		data-list-url="{{ route("ajax.operasional.alat-kerja.list") }}"
 		data-save-url="{{ route("ajax.operasional.alat-kerja.save") }}"
 		data-delete-url="{{ route("ajax.operasional.alat-kerja.delete") }}"
@@ -14,7 +16,7 @@
 				<div class="table-card-header">
 					<div>
 						<h3 class="card-title">Daftar Alat Kerja</h3>
-						<p class="table-card-subtitle">Pantau alat kerja yang diserahkan ke karyawan beserta kondisinya.</p>
+						<p class="table-card-subtitle">Alat yang dipegang karyawan dan kondisinya.</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -49,7 +51,7 @@
 								class="form-control"
 								id="alat-kerja-filter-karyawan"
 								name="karyawan"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -61,7 +63,7 @@
 								class="form-control"
 								id="alat-kerja-filter-kode_alat"
 								name="kode_alat"
-								placeholder="Kode"
+								placeholder="Kode alat"
 								data-filter
 							/>
 						</div>
@@ -79,14 +81,14 @@
 						</div>
 
 						<div class="filter-field is-range">
-							<label for="alat-kerja-filter-tanggal_from" class="form-label">Tanggal Penyerahan</label>
+							<label for="alat-kerja-filter-tanggal_from" class="form-label">Tanggal Diserahkan</label>
 							<div class="filter-range">
 								<input
 									type="date"
 									class="form-control"
 									id="alat-kerja-filter-tanggal_from"
 									name="tanggal_from"
-									aria-label="Tanggal Penyerahan dari"
+									aria-label="Tanggal diserahkan dari"
 									data-filter
 								/>
 								<span class="filter-range-separator" aria-hidden="true">–</span>
@@ -95,7 +97,7 @@
 									class="form-control"
 									id="alat-kerja-filter-tanggal_to"
 									name="tanggal_to"
-									aria-label="Tanggal Penyerahan sampai"
+									aria-label="Tanggal diserahkan sampai"
 									data-filter
 								/>
 							</div>
@@ -122,7 +124,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -136,7 +138,7 @@
 							<th>Karyawan</th>
 							<th>Kode Alat</th>
 							<th>Nama Alat</th>
-							<th>Tanggal Penyerahan</th>
+							<th>Tanggal Diserahkan</th>
 							<th>Kondisi</th>
 							<th>Status</th>
 							<th class="text-end">Aksi</th>
@@ -196,7 +198,7 @@
 							</div>
 
 							<div class="col-md-6 form-field">
-								<label for="alat-kerja-tanggal" class="form-label">Tanggal Penyerahan</label>
+								<label for="alat-kerja-tanggal" class="form-label">Tanggal Diserahkan</label>
 								<input
 									type="date"
 									class="form-control"
@@ -266,10 +268,11 @@
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus alat kerja
+						Hapus alat kerja
 						<strong id="alat-kerja-delete-name"></strong>
 						?
 					</p>
+					<p class="text-secondary mb-0">Data yang dihapus tidak bisa dikembalikan.</p>
 				</div>
 
 				<div class="modal-footer">
@@ -282,5 +285,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/operasional-alat-kerja.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/operasional-alat-kerja.js")"></script>
 @endpush

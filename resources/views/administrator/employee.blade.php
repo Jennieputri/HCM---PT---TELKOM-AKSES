@@ -1,6 +1,6 @@
 @extends("layouts")
 
-@section("title", "Data Karyawan")
+@section("title", "Karyawan")
 
 @section("content")
 	<div
@@ -15,7 +15,7 @@
 				<div class="table-card-header">
 					<div>
 						<h3 class="card-title">Daftar Karyawan</h3>
-						<p class="table-card-subtitle">Kelola akun karyawan beserta role dan status aksesnya.</p>
+						<p class="table-card-subtitle">Tambah, ubah, atau hapus akun karyawan.</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -50,7 +50,7 @@
 								class="form-control"
 								id="employee-filter-karyawan"
 								name="karyawan"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -80,9 +80,9 @@
 						</div>
 
 						<div class="filter-field">
-							<label for="employee-filter-role" class="form-label">Role</label>
+							<label for="employee-filter-role" class="form-label">Hak Akses</label>
 							<select class="form-select" id="employee-filter-role" name="role_id" data-filter data-select2-manual>
-								<option value="">Semua Role</option>
+								<option value="">Semua Hak Akses</option>
 							</select>
 						</div>
 
@@ -100,7 +100,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -112,12 +112,10 @@
 					<table id="employee-table" class="table data-table align-middle w-100">
 						<thead>
 							<tr>
-								<th>NIK</th>
-								<th>Nama</th>
-								<th>No. KTP</th>
+								<th>Karyawan</th>
 								<th>Email</th>
 								<th>No. HP</th>
-								<th>Role</th>
+								<th>Hak Akses</th>
 								<th>Status</th>
 								<th class="text-end">Aksi</th>
 							</tr>
@@ -218,7 +216,7 @@
 							</div>
 
 							<div class="col-md-6 form-field">
-								<label for="employee-role" class="form-label">Role</label>
+								<label for="employee-role" class="form-label">Hak Akses</label>
 								<select
 									data-select2-manual
 									class="form-select"
@@ -300,7 +298,7 @@
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus karyawan
+						Hapus karyawan
 						<strong id="employee-delete-name"></strong>
 						?
 					</p>
@@ -317,5 +315,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/administrator-employee.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/administrator-employee.js")"></script>
 @endpush

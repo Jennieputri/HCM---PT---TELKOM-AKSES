@@ -30,13 +30,13 @@
 
         if (! /^[0-9]+$/.test(nikInput.value))
         {
-            showInputError(nikInput, 'NIK harus berupa angka!');
+            showInputError(nikInput, 'NIK hanya boleh angka');
             hasError = true;
         }
 
         if (passwordInput.value.length < 8)
         {
-            showInputError(passwordInput, 'Password minimal 8 karakter!');
+            showInputError(passwordInput, 'Password minimal 8 karakter');
             hasError = true;
         }
 
@@ -48,11 +48,11 @@
 
     nikInput.addEventListener('input', function ()
     {
-        clearInputError(nikInput, 'Masukkan NIK');
+        clearInputError(nikInput, 'Isi NIK Anda');
     });
 
     passwordInput.addEventListener('input', function ()
     {
-        clearInputError(passwordInput, 'Masukkan Password');
+        clearInputError(passwordInput, 'Minimal 8 karakter');
     });
 })();

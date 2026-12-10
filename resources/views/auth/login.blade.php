@@ -4,7 +4,7 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-		<title>Login | HCM PT. Telkom Akses Branch Palangkaraya</title>
+		<title>Masuk | HCM PT. Telkom Akses Branch Palangkaraya</title>
 
 		<link rel="icon" type="image/png" sizes="32x32" href="{{ asset("favicon-32x32.png") }}" />
 		<link rel="apple-touch-icon" href="{{ asset("logo-icon.png") }}" />
@@ -15,7 +15,7 @@
 
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
 
-		<link rel="stylesheet" href="{{ asset("assets/css/login.css") }}" />
+		<link rel="stylesheet" href="@versionedAsset("assets/css/login.css")" />
 	</head>
 
 	<body>
@@ -33,10 +33,7 @@
 
 						<div class="red-line"></div>
 
-						<p>
-							Human Capital Management System untuk membantu pengelolaan data karyawan, STO, absensi, dan alat kerja PT. Telkom
-							Akses Branch Palangkaraya.
-						</p>
+						<p>Satu tempat untuk data karyawan, absen, alat kerja, dan STO.</p>
 					</div>
 				</div>
 
@@ -45,7 +42,7 @@
 
 					<h2>Selamat Datang</h2>
 
-					<p class="login-description">Silakan masuk untuk mengakses HCM PT. Telkom Akses Branch Palangkaraya.</p>
+					<p class="login-description">Masuk dengan NIK dan password Anda.</p>
 
 					@include("partials.alerts")
 
@@ -63,7 +60,7 @@
 									id="nik"
 									name="nik"
 									value="{{ old("nik") }}"
-									placeholder="Masukkan NIK"
+									placeholder="Isi NIK Anda"
 									inputmode="numeric"
 									autocomplete="username"
 									required
@@ -81,7 +78,7 @@
 									type="password"
 									id="password"
 									name="password"
-									placeholder="Masukkan password"
+									placeholder="Isi password Anda"
 									autocomplete="current-password"
 									required
 								/>
@@ -112,6 +109,6 @@
 			</div>
 		</div>
 
-		<script src="{{ asset("assets/js/pages/auth-password-toggle.js") }}"></script>
+		<script src="@versionedAsset("assets/js/pages/auth-password-toggle.js")"></script>
 	</body>
 </html>

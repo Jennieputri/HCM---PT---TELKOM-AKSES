@@ -3,6 +3,7 @@ $(function ()
     var $page = $('#absen-page');
     var $form = $('#absen-form');
     var $filterPanel = $('#absen-filter-panel');
+    var $approvalModal = $('#absen-approval-modal');
     var isHcm = String($page.data('is-hcm')) === '1';
     var formModal = new bootstrap.Modal('#absen-form-modal');
     var deleteModal = new bootstrap.Modal('#absen-delete-modal');
@@ -46,7 +47,11 @@ $(function ()
     };
     var editedAbsenId = null;
     var absenIdToDelete = null;
-    var approvalAbsenId = null;
+    var approvalAbsen = null;
+    var remainingLeaveDays = null;
+
+    $('#absen-filter-status').val(new URLSearchParams(window.location.search).get('status') || '');
+    refreshFormControls($filterPanel);
 
     var absenTable = $('#absen-table').DataTable(
     {
@@ -55,8 +60,7 @@ $(function ()
         columns:
         [
             { data: null, orderable: false, render: renderRowNumber },
-            { data: 'nik_karyawan', render: DataTable.render.text() },
-            { data: 'nama_karyawan', render: DataTable.render.text(), defaultContent: '-' },
+            { data: 'karyawan', render: DataTable.render.text() },
             { data: 'jenis', render: DataTable.render.text() },
             { data: 'tanggal_mulai', render: renderDate },
             { data: 'tanggal_selesai', render: renderDate },
@@ -81,55 +85,40 @@ $(function ()
         return renderStatusPill(status, statusTones[status] || 'secondary');
     }
 
-    function actionButton(buttonClass, iconName, label)
-    {
-        return $('<button type="button" class="btn btn-icon btn-table-action"></button>')
-            .addClass(buttonClass)
-            .attr('aria-label', label)
-            .append($('<i aria-hidden="true"></i>').addClass('bi ' + iconName));
-    }
-
     function renderAbsenActions(data, type, absen)
     {
-        var $actions = $('<div class="table-actions"></div>');
         var isPending = absen.status === 'Menunggu';
+        var actionButtons = [createActionButton('btn-detail', 'eye', 'Lihat detail')];
 
-        $actions.append(actionButton('btn-detail', 'bi-eye', 'Lihat detail'));
+        if (Number(absen.has_surat_dokter) === 1)
+        {
+            actionButtons.push(createActionButton('btn-surat-dokter', 'file-earmark-medical', 'Unduh surat dokter'));
+        }
 
         if (absen.status === 'Disetujui')
         {
-            $actions.append(actionButton('btn-download-pdf', 'bi-file-earmark-pdf', 'Unduh PDF'));
+            actionButtons.push(createActionButton('btn-download-pdf', 'file-earmark-pdf', 'Unduh PDF'));
         }
 
         if (isPending && isHcm)
         {
-            $actions.append(actionButton('btn-approval', 'bi-pencil-square', 'Proses persetujuan'));
+            actionButtons.push(createActionButton('btn-approval', 'pencil-square', 'Setujui atau tolak'));
         }
 
         if (isPending && ! isHcm)
         {
-            $actions.append(
-                actionButton('btn-edit', 'bi-pencil', 'Ubah data'),
-                actionButton('btn-delete is-danger', 'bi-trash', 'Hapus data')
+            actionButtons.push(
+                createActionButton('btn-edit', 'pencil', 'Ubah data'),
+                createActionButton('btn-delete is-danger', 'trash', 'Hapus data')
             );
         }
 
-        return $actions[0].outerHTML;
+        return renderTableActions(actionButtons);
     }
 
     function rowData(button)
     {
         return absenTable.row($(button).closest('tr')).data();
-    }
-
-    function readAbsenError(xhr)
-    {
-        if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors)
-        {
-            return Object.values(xhr.responseJSON.errors).flat().join('\n');
-        }
-
-        return readErrorMessage(xhr);
     }
 
     function updateCutiDuration()
@@ -139,6 +128,23 @@ $(function ()
         var isValidRange = ! Number.isNaN(startDate) && ! Number.isNaN(endDate) && endDate >= startDate;
 
         $('#cuti-lama').val(isValidRange ? Math.round((endDate - startDate) / 86400000) + 1 : '');
+        showLeaveBalance();
+    }
+
+    function showLeaveBalance()
+    {
+        var currentYear = String(new Date().getFullYear());
+        var isThisYear = ($('#cuti-mulai').val() || currentYear).startsWith(currentYear);
+        var hasKnownBalance = $('#cuti-jenis').val() === 'Tahunan' && isThisYear && remainingLeaveDays !== null;
+        var isOverBalance = hasKnownBalance && Number($('#cuti-lama').val()) > remainingLeaveDays;
+        var hint = 'Dihitung otomatis dari tanggal cuti.';
+
+        if (hasKnownBalance)
+        {
+            hint = (isOverBalance ? 'Lebih dari sisa cuti Anda: ' : 'Sisa cuti Anda: ') + remainingLeaveDays + ' hari.';
+        }
+
+        $('#cuti-sisa').text(hint).toggleClass('is-over', isOverBalance);
     }
 
     function showJenisStep()
@@ -156,7 +162,7 @@ $(function ()
         $('#absen-step-form, #absen-footer-form').removeClass('d-none');
         $('#absen-form-cuti, #absen-form-sppd, #absen-form-sakit').addClass('d-none');
         $(jenisSections[jenis]).removeClass('d-none');
-        $('#absen-form-title').text('Form Pengajuan ' + jenis);
+        $('#absen-form-title').text('Ajukan ' + jenis);
     }
 
     function fillSppdEmployees(assignedEmployees)
@@ -179,40 +185,10 @@ $(function ()
 
         $('#absen-form-title').text(title);
         $('#absen-nomor-dokumen').val(nomorDokumen);
+        $('#btn-absen-kembali').toggleClass('d-none', editedAbsenId !== null);
+        showLeaveBalance();
 
         formModal.show();
-    }
-
-    function selectedDateRange(jenis)
-    {
-        var dateFieldsByJenis =
-        {
-            Cuti: ['cuti_tanggal_mulai', 'cuti_tanggal_selesai'],
-            SPPD: ['sppd_tanggal_mulai', 'sppd_tanggal_selesai'],
-            Sakit: ['tanggal_mulai', 'tanggal_selesai']
-        };
-
-        return dateFieldsByJenis[jenis].map(function (fieldName)
-        {
-            return $form.find('[name="' + fieldName + '"]').val();
-        });
-    }
-
-    function invalidDateMessage(jenis)
-    {
-        var dateRange = selectedDateRange(jenis);
-
-        if (! dateRange[0] || ! dateRange[1])
-        {
-            return 'Tanggal mulai dan tanggal selesai wajib diisi.';
-        }
-
-        if (dateRange[1] < dateRange[0])
-        {
-            return 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
-        }
-
-        return null;
     }
 
     $('#btn-add-absen').on('click', function ()
@@ -224,7 +200,8 @@ $(function ()
         $.post($page.data('nomor-dokumen-url'))
             .done(function (response)
             {
-                openFormModal('Tambah Absen', response.nomor_dokumen);
+                remainingLeaveDays = response.sisa_cuti;
+                openFormModal('Ajukan Absen', response.nomor_dokumen);
             })
             .fail(function (xhr)
             {
@@ -238,15 +215,11 @@ $(function ()
 
     $('#btn-absen-selanjutnya').on('click', function ()
     {
-        var $jenisSelect = $('#absen-jenis');
-        var jenis = $jenisSelect.val();
-
-        $jenisSelect.toggleClass('is-invalid', ! jenis);
+        var jenis = $('#absen-jenis').val();
 
         if (! jenis)
         {
-            $jenisSelect.trigger('focus');
-            showMessage('Silakan pilih jenis absen terlebih dahulu.', 'error');
+            showFieldErrors({ jenis: ['Pilih jenis absen dulu.'] }, $form);
 
             return;
         }
@@ -254,22 +227,20 @@ $(function ()
         showJenisForm(jenis);
     });
 
+    $('#btn-absen-kembali').on('click', function ()
+    {
+        clearFormErrors($form);
+        showJenisStep();
+        $('#absen-form-title').text('Ajukan Absen');
+    });
+
     $form.on('change', '#cuti-mulai, #cuti-selesai', updateCutiDuration);
+    $form.on('change', '#cuti-jenis', showLeaveBalance);
 
     $form.on('submit', function (event)
     {
         event.preventDefault();
         clearFormErrors($form);
-
-        var jenis = $('#absen-jenis').val();
-        var dateError = jenis ? invalidDateMessage(jenis) : 'Silakan pilih jenis absen terlebih dahulu.';
-
-        if (dateError)
-        {
-            showMessage(dateError, 'error');
-
-            return;
-        }
 
         var formData = new FormData($form[0]);
         var $submitButton = $('#btn-absen-ajukan').prop('disabled', true);
@@ -296,7 +267,7 @@ $(function ()
             })
             .fail(function (xhr)
             {
-                showMessage(readAbsenError(xhr), 'error');
+                showFormErrors(xhr, $form);
             })
             .always(function ()
             {
@@ -304,9 +275,9 @@ $(function ()
             });
     });
 
-    function savePdfFile(pdfBlob, fileName)
+    function saveFile(fileBlob, fileName)
     {
-        var fileUrl = URL.createObjectURL(pdfBlob);
+        var fileUrl = URL.createObjectURL(fileBlob);
         var $downloadLink = $('<a></a>').attr({ href: fileUrl, download: fileName }).appendTo('body');
 
         $downloadLink.get(0).click();
@@ -341,47 +312,59 @@ $(function ()
         });
     }
 
-    $('#absen-table').on('click', '.btn-download-pdf', function ()
+    function downloadDocument($button, documentUrl, fileName)
     {
-        var $button = $(this);
-        var absen = rowData(this);
-
         $button.prop('disabled', true);
 
         $.ajax(
+        {
+            url: documentUrl,
+            method: 'GET',
+            xhrFields: { responseType: 'blob' }
+        })
+            .done(function (documentBlob)
             {
-                url: '/operasional/absen/' + encodeURIComponent(absen.id) + '/download',
-                method: 'GET',
-                xhrFields: { responseType: 'blob' }
-            })
-            .done(function (pdfBlob)
-            {
-                if (pdfBlob.type !== 'application/pdf')
-                {
-                    showMessage('File PDF tidak valid. Silakan coba lagi.', 'error');
-                    return;
-                }
-
-                savePdfFile(pdfBlob, absen.nomor_dokumen + '.pdf');
+                saveFile(documentBlob, fileName);
             })
             .fail(showDownloadError)
             .always(function ()
             {
                 $button.prop('disabled', false);
             });
-    });
+    }
 
-    $('#absen-table').on('click', '.btn-detail', function ()
+    function documentUrl(urlName, absen)
+    {
+        return $page.data(urlName).replace('ABSEN_ID', encodeURIComponent(absen.id));
+    }
+
+    function downloadSuratDokter($button, absen)
+    {
+        downloadDocument($button, documentUrl('surat-dokter-url', absen), absen.nomor_dokumen + '-surat-dokter.' + absen.surat_dokter_extension);
+    }
+
+    $('#absen-table').on('click', '.btn-download-pdf', function ()
     {
         var absen = rowData(this);
+
+        downloadDocument($(this), documentUrl('download-url', absen), absen.nomor_dokumen + '.pdf');
+    });
+
+    $('#absen-table').on('click', '.btn-surat-dokter', function ()
+    {
+        downloadSuratDokter($(this), rowData(this));
+    });
+
+    function buildDetailItems(absen)
+    {
         var detailItems =
         [
-            ['Karyawan', absen.nama_karyawan + ' (' + absen.nik_karyawan + ')'],
+            ['Karyawan', absen.karyawan],
             ['Jenis Absen', absen.jenis],
             ['Tanggal Mulai', formatDate(absen.tanggal_mulai)],
             ['Tanggal Selesai', formatDate(absen.tanggal_selesai)],
             ['Nomor Dokumen', absen.nomor_dokumen],
-            ['Keterangan Pengajuan', absen.keterangan],
+            ['Keterangan', absen.keterangan],
             ['Status', absen.status]
         ];
 
@@ -405,19 +388,30 @@ $(function ()
 
             detailItems.splice(2, 0,
                 ['Tanggal Surat', formatDate(absen.tanggal_surat)],
-                ['Lokasi Pekerjaan', absen.lokasi_pekerjaan],
-                ['Karyawan Ditugaskan', assignedNames.join(', ')]
+                ['Lokasi Tugas', absen.lokasi_pekerjaan],
+                ['Karyawan yang Bertugas', assignedNames.join(', ')]
             );
         }
 
         if (absen.keterangan_admin)
         {
-            detailItems.push(['Keterangan HCM', absen.keterangan_admin]);
+            detailItems.push(['Catatan HCM', absen.keterangan_admin]);
         }
 
-        detailItems.push(['Diajukan pada', formatDateTime(absen.created_at)]);
+        return detailItems;
+    }
 
-        showRecordDetail(absen.nomor_dokumen, detailItems);
+    $('#absen-table').on('click', '.btn-detail', function ()
+    {
+        var absen = rowData(this);
+
+        showRecordDetail(absen.nomor_dokumen, buildDetailItems(absen),
+        {
+            created_by_label: absen.karyawan,
+            created_at: absen.created_at,
+            updated_by_label: absen.diproses_oleh || absen.karyawan,
+            updated_at: absen.updated_at
+        });
     });
 
     $('#absen-table').on('click', '.btn-edit', function ()
@@ -445,6 +439,7 @@ $(function ()
         }
 
         refreshFormControls($form);
+        showLeaveBalance();
         showJenisForm(absen.jenis);
     });
 
@@ -482,7 +477,7 @@ $(function ()
             })
             .fail(function (xhr)
             {
-                showMessage(readAbsenError(xhr), 'error');
+                showMessage(readErrorMessage(xhr), 'error');
             })
             .always(function ()
             {
@@ -499,8 +494,10 @@ $(function ()
             return;
         }
 
-        approvalAbsenId = absen.id;
-        $('#absen-approval-keterangan').val('');
+        approvalAbsen = absen;
+        clearFormErrors($approvalModal);
+        appendDetailItems($('#absen-approval-summary').empty(), buildDetailItems(absen));
+        $('#btn-approval-surat-dokter').toggleClass('d-none', Number(absen.has_surat_dokter) !== 1);
 
         approvalModal.show();
     });
@@ -510,31 +507,31 @@ $(function ()
         var $keterangan = $('#absen-approval-keterangan');
         var keteranganAdmin = String($keterangan.val() || '').trim();
 
-        if (approvalAbsenId === null)
+        if (approvalAbsen === null)
         {
             return;
         }
 
         if (! keteranganAdmin)
         {
-            $keterangan.trigger('focus');
-            showMessage('Keterangan wajib diisi sebelum memberikan keputusan.', 'error');
+            showFieldErrors({ keterangan_admin: ['Isi catatan dulu, baru setujui atau tolak.'] }, $approvalModal);
 
             return;
         }
 
         var $decisionButtons = $('#btn-absen-setujui, #btn-absen-tolak').prop('disabled', true);
 
-        $.post(decisionUrl, { id: approvalAbsenId, keterangan_admin: keteranganAdmin })
+        $.post(decisionUrl, { id: approvalAbsen.id, keterangan_admin: keteranganAdmin })
             .done(function (response)
             {
                 approvalModal.hide();
+                decreaseMenuBadge('#menu-badge-absen');
                 showMessage(response.message, 'success');
                 absenTable.ajax.reload(null, false);
             })
             .fail(function (xhr)
             {
-                showMessage(readAbsenError(xhr), 'error');
+                showMessage(readErrorMessage(xhr), 'error');
             })
             .always(function ()
             {
@@ -552,9 +549,14 @@ $(function ()
         processApproval($page.data('reject-url'));
     });
 
-    $('#absen-approval-modal').on('hidden.bs.modal', function ()
+    $('#btn-approval-surat-dokter').on('click', function ()
     {
-        approvalAbsenId = null;
+        downloadSuratDokter($(this), approvalAbsen);
+    });
+
+    $approvalModal.on('hidden.bs.modal', function ()
+    {
+        approvalAbsen = null;
         $('#absen-approval-keterangan').val('');
     });
 });

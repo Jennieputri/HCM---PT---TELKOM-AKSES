@@ -1,0 +1,67 @@
+.error-page
+{
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 2rem 1.25rem;
+    background-color: var(--hcm-canvas);
+}
+
+.error-content
+{
+    max-width: 34rem;
+    text-align: center;
+}
+
+.error-code
+{
+    margin: 0;
+    font-size: clamp(7rem, 4rem + 16vw, 14rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: transparent;
+    background-color: var(--hcm-brand);
+    background-image: url("../../images/header-banner.jpg");
+    background-size: 160%;
+    background-position: 100% 40%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: error-banner-drift 16s ease-in-out infinite alternate;
+}
+
+.error-title
+{
+    margin: 1.5rem 0 0.5rem;
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+    font-weight: 800;
+    color: var(--hcm-ink);
+}
+
+.error-message
+{
+    margin: 0 0 1.75rem;
+    color: var(--hcm-muted);
+}
+
+@keyframes error-banner-drift
+{
+    from
+    {
+        background-position: 100% 40%;
+    }
+
+    to
+    {
+        background-position: 55% 40%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce)
+{
+    .error-code
+    {
+        animation: none;
+    }
+}

@@ -20,6 +20,8 @@ class AuthModel extends Authenticatable
 
     public const ROLE_HCM = 'HCM';
 
+    public const SYSTEM_ROLES = [self::ROLE_USER, self::ROLE_HCM];
+
     protected $table = 'tb_employee';
 
     protected $fillable = [
@@ -31,6 +33,10 @@ class AuthModel extends Authenticatable
         'status',
     ];
 
+    protected $casts = [
+        'must_change_password' => 'boolean',
+    ];
+
     protected $hidden = [
         'password',
         'remember_token',
@@ -38,7 +44,7 @@ class AuthModel extends Authenticatable
 
     public static function findByNik($nik)
     {
-        return self::select('id', 'role_id', 'nik', 'name', 'password', 'status')
+        return self::select('id', 'role_id', 'nik', 'name', 'password', 'must_change_password', 'status')
             ->where('nik', $nik)
             ->first();
     }
@@ -60,6 +66,20 @@ class AuthModel extends Authenticatable
             'password' => Hash::make($password),
             'status'   => self::STATUS_PENDING,
         ]);
+    }
+
+    public function changePassword(string $newPassword)
+    {
+        $this->forceFill([
+            'password'             => Hash::make($newPassword),
+            'must_change_password' => false,
+            'updated_by'           => $this->id,
+        ])->save();
+    }
+
+    public function isActive()
+    {
+        return (int) $this->status === self::STATUS_ACTIVE;
     }
 
     public function isHcm()

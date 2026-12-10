@@ -18,6 +18,7 @@ class OperasionalModel
             ->leftJoin('tb_employee as holder', 'holder.nik', '=', 'tb_alat_kerja.nik_karyawan')
             ->select(
                 'tb_alat_kerja.id',
+                'tb_alat_kerja.nik_karyawan',
                 DB::raw("CONCAT(COALESCE(holder.name, 'Karyawan tidak ditemukan'), ' (', tb_alat_kerja.nik_karyawan, ')') as karyawan"),
                 'tb_alat_kerja.kode_alat',
                 'tb_alat_kerja.nama_alat',
@@ -32,7 +33,7 @@ class OperasionalModel
 
         if ($table['search'] !== '')
         {
-            $search = '%'.$table['search'].'%';
+            $search = self::containsPattern($table['search']);
 
             $query->where(function ($searchQuery) use ($search)
             {
@@ -53,10 +54,31 @@ class OperasionalModel
         return self::dataTableRows($query, $totalRows, $table);
     }
 
-    public static function saveAlatKerja(array $alatKerja, $actorId)
+    public static function alatKerjaOwnerNik($alatKerjaId)
     {
-        $alatKerjaData = [
-            'nik_karyawan'       => $alatKerja['nik_karyawan'],
+        return DB::table('tb_alat_kerja')->where('id', $alatKerjaId)->value('nik_karyawan');
+    }
+
+    public static function createAlatKerja(array $alatKerja, $ownerNik, $actorId)
+    {
+        DB::table('tb_alat_kerja')->insert([
+            ...self::alatKerjaFormData($alatKerja, $actorId),
+            'nik_karyawan' => $ownerNik,
+            'created_by'   => $actorId,
+            'created_at'   => now(),
+        ]);
+    }
+
+    public static function updateAlatKerja(array $alatKerja, $actorId)
+    {
+        DB::table('tb_alat_kerja')
+            ->where('id', $alatKerja['id'])
+            ->update(self::alatKerjaFormData($alatKerja, $actorId));
+    }
+
+    private static function alatKerjaFormData(array $alatKerja, $actorId)
+    {
+        return [
             'kode_alat'          => $alatKerja['kode_alat'],
             'nama_alat'          => $alatKerja['nama_alat'],
             'tanggal_penyerahan' => $alatKerja['tanggal_penyerahan'],
@@ -65,18 +87,6 @@ class OperasionalModel
             'updated_by'         => $actorId,
             'updated_at'         => now(),
         ];
-
-        if (empty($alatKerja['id']))
-        {
-            $alatKerjaData['created_by'] = $actorId;
-            $alatKerjaData['created_at'] = now();
-
-            DB::table('tb_alat_kerja')->insert($alatKerjaData);
-
-            return;
-        }
-
-        DB::table('tb_alat_kerja')->where('id', $alatKerja['id'])->update($alatKerjaData);
     }
 
     public static function deleteAlatKerja($alatKerjaId)
@@ -92,7 +102,7 @@ class OperasionalModel
 
         if ($table['search'] !== '')
         {
-            $search = '%'.$table['search'].'%';
+            $search = self::containsPattern($table['search']);
 
             $query->where(function ($searchQuery) use ($search)
             {

@@ -8,13 +8,27 @@ class HomeModel
 {
     private const MAX_KECAMATAN_BARS = 8;
 
-    public static function dashboardSummary(bool $includeAdministration)
+    public static function dashboardSummary(bool $includeAdministration, int $nik)
     {
         return [
             'employees'      => $includeAdministration ? self::employeeSummary() : null,
+            'absen'          => self::absenSummary($includeAdministration, $nik),
             'alat_kerja'     => self::alatKerjaSummary(),
             'sto'            => self::stoSummary(),
             'administration' => $includeAdministration ? self::administrationSummary() : null,
+        ];
+    }
+
+    private static function absenSummary(bool $includeAdministration, int $nik)
+    {
+        if ($includeAdministration)
+        {
+            return AbsenModel::statusTotals(null);
+        }
+
+        return AbsenModel::statusTotals($nik) + [
+            'sisa_cuti'  => AbsenModel::remainingAnnualLeave($nik),
+            'jatah_cuti' => (int) config('absen.jatah_cuti_tahunan'),
         ];
     }
 

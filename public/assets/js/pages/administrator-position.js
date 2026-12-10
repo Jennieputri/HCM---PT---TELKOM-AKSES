@@ -42,21 +42,21 @@ $(function ()
 
     $('#btn-add-position').on('click', function ()
     {
-        openFormModal('Tambah Position');
+        openFormModal('Tambah Jabatan');
     });
 
     $('#position-table').on('click', '.btn-detail', function ()
     {
         var position = rowData(this);
 
-        showRecordDetail(position.name, [['Nama Position', position.name]], position);
+        showRecordDetail(position.name, [['Nama Jabatan', position.name]], position);
     });
 
     $('#position-table').on('click', '.btn-edit', function ()
     {
         var position = rowData(this);
 
-        openFormModal('Ubah Position');
+        openFormModal('Ubah Jabatan');
 
         $form.find('[name="id"]').val(position.id);
         $form.find('[name="name"]').val(position.name);

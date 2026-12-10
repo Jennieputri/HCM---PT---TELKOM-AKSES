@@ -3,6 +3,7 @@
 use App\Http\Middleware\BindSessionToClient;
 use App\Http\Middleware\DataGuard;
 use App\Http\Middleware\EnsureHcmRole;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,10 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
     {
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', BindSessionToClient::class);
+        $middleware->authenticateSessions();
 
         $middleware->alias([
-            'data.guard' => DataGuard::class,
-            'role.hcm'   => EnsureHcmRole::class,
+            'data.guard'       => DataGuard::class,
+            'role.hcm'         => EnsureHcmRole::class,
+            'password.changed' => EnsurePasswordChanged::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void

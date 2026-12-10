@@ -1,6 +1,6 @@
 @extends("layouts")
 
-@section("title", "Data Position")
+@section("title", "Jabatan")
 
 @section("content")
 	<div
@@ -13,8 +13,8 @@
 			<div class="card-header">
 				<div class="table-card-header">
 					<div>
-						<h3 class="card-title">Daftar Position</h3>
-						<p class="table-card-subtitle">Kelola daftar jabatan yang tersedia.</p>
+						<h3 class="card-title">Daftar Jabatan</h3>
+						<p class="table-card-subtitle">Daftar nama jabatan di perusahaan.</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -33,7 +33,7 @@
 
 						<button type="button" id="btn-add-position" class="btn btn-primary">
 							<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-							Tambah Position
+							Tambah Jabatan
 						</button>
 					</div>
 				</div>
@@ -43,13 +43,13 @@
 				<div class="filter-panel">
 					<div class="filter-row">
 						<div class="filter-field">
-							<label for="position-filter-name" class="form-label">Nama Position</label>
+							<label for="position-filter-name" class="form-label">Nama Jabatan</label>
 							<input
 								type="search"
 								class="form-control"
 								id="position-filter-name"
 								name="name"
-								placeholder="Nama position"
+								placeholder="Nama jabatan"
 								data-filter
 							/>
 						</div>
@@ -61,7 +61,7 @@
 								class="form-control"
 								id="position-filter-created_by"
 								name="created_by"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -92,7 +92,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -103,7 +103,7 @@
 				<table id="position-table" class="table data-table align-middle w-100">
 					<thead>
 						<tr>
-							<th>Nama Position</th>
+							<th>Nama Jabatan</th>
 							<th>Dibuat Oleh</th>
 							<th>Terakhir Diubah</th>
 							<th class="text-end">Aksi</th>
@@ -126,7 +126,7 @@
 			<div class="modal-content">
 				<form id="position-form" novalidate>
 					<div class="modal-header">
-						<h5 class="modal-title" id="position-form-title">Tambah Position</h5>
+						<h5 class="modal-title" id="position-form-title">Tambah Jabatan</h5>
 						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 					</div>
 
@@ -134,7 +134,7 @@
 						<input type="hidden" name="id" />
 
 						<div class="form-field">
-							<label for="position-name" class="form-label">Nama Position</label>
+							<label for="position-name" class="form-label">Nama Jabatan</label>
 							<input
 								type="text"
 								class="form-control"
@@ -167,16 +167,17 @@
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h5 class="modal-title" id="position-delete-title">Hapus Position</h5>
+					<h5 class="modal-title" id="position-delete-title">Hapus Jabatan</h5>
 					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
 				</div>
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus position
+						Hapus jabatan
 						<strong id="position-delete-name"></strong>
 						?
 					</p>
+					<p class="text-secondary mb-0">Data yang dihapus tidak bisa dikembalikan.</p>
 				</div>
 
 				<div class="modal-footer">
@@ -189,5 +190,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/administrator-position.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/administrator-position.js")"></script>
 @endpush

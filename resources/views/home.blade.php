@@ -9,17 +9,16 @@
 				<p class="dashboard-eyebrow" id="dashboard-today"></p>
 				<h2 class="dashboard-greeting" id="dashboard-greeting">
 					<span id="dashboard-salutation">Selamat datang</span>
-					,
-					{{ $employee->name }}
+					, {{ $employee->name }}
 				</h2>
-				<p class="dashboard-subtitle">NIK {{ $employee->nik }} · Ringkasan data HCM Telkom Akses Palangkaraya hari ini.</p>
+				<p class="dashboard-subtitle">NIK {{ $employee->nik }} · Ini ringkasan hari ini.</p>
 			</div>
 
 			<div class="dashboard-hero-actions">
 				@if ($isHcm)
 					<a href="{{ route("administrator.approval") }}" class="btn btn-hero">
 						<i class="bi bi-person-check" aria-hidden="true"></i>
-						Tinjau Persetujuan
+						Cek Pendaftar
 					</a>
 				@endif
 
@@ -32,7 +31,7 @@
 
 		@php($statTileColumn = $isHcm ? "col-12 col-sm-6 col-xl-3" : "col-12 col-md-4")
 
-		<section class="row g-3 mb-3" aria-label="Indikator utama">
+		<section class="row g-3 mb-3" aria-label="Ringkasan angka">
 			@if ($isHcm)
 				<div class="{{ $statTileColumn }}">
 					<article class="stat-tile tone-teal reveal">
@@ -69,7 +68,7 @@
 					<p class="stat-tile-caption">
 						dari
 						<span data-count-up="sto.total">0</span>
-						lokasi STO
+						STO tercatat
 					</p>
 				</article>
 			</div>
@@ -78,18 +77,46 @@
 				@if ($isHcm)
 					<a href="{{ route("administrator.approval") }}" class="stat-tile tone-amber is-link reveal">
 						<span class="stat-tile-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
-						<p class="stat-tile-label">Menunggu Persetujuan</p>
+						<p class="stat-tile-label">Pendaftar Baru</p>
 						<p class="stat-tile-value" data-count-up="administration.pending_approvals">0</p>
-						<p class="stat-tile-caption">pendaftar baru perlu ditinjau</p>
+						<p class="stat-tile-caption">menunggu disetujui</p>
 					</a>
 				@else
 					<article class="stat-tile tone-berry reveal">
 						<span class="stat-tile-icon" aria-hidden="true"><i class="bi bi-pin-map"></i></span>
-						<p class="stat-tile-label">Kecamatan Terlayani</p>
+						<p class="stat-tile-label">Kecamatan</p>
 						<p class="stat-tile-value" data-count-up="sto.kecamatan">0</p>
-						<p class="stat-tile-caption">wilayah dengan STO</p>
+						<p class="stat-tile-caption">yang punya STO</p>
 					</article>
 				@endif
+			</div>
+		</section>
+
+		<section class="card dashboard-panel reveal mb-3" aria-labelledby="absen-status-title">
+			<div class="card-body">
+				<header class="dashboard-panel-header">
+					<div>
+						<h3 class="dashboard-panel-title" id="absen-status-title">
+							{{ $isHcm ? "Pengajuan Absen Karyawan" : "Pengajuan Absen Saya" }}
+						</h3>
+						<p class="dashboard-panel-subtitle">Cuti, sakit, dan perjalanan dinas (SPPD).</p>
+					</div>
+					<a href="{{ route("operasional.absen", $isHcm ? ["status" => "Menunggu"] : []) }}" class="dashboard-panel-link">
+						{{ $isHcm ? "Proses pengajuan" : "Lihat pengajuan" }}
+						<i class="bi bi-arrow-right" aria-hidden="true"></i>
+					</a>
+				</header>
+
+				<div class="absen-overview {{ $isHcm ? "" : "has-leave-balance" }}">
+					<div>
+						<div class="stacked-bar" id="absen-status-bar" role="img" aria-label="Status pengajuan absen"></div>
+						<ul class="status-legend is-three-columns" id="absen-status-legend"></ul>
+					</div>
+
+					@unless ($isHcm)
+						<div id="leave-balance-meter"></div>
+					@endunless
+				</div>
 			</div>
 		</section>
 
@@ -100,8 +127,8 @@
 						<div class="card-body">
 							<header class="dashboard-panel-header">
 								<div>
-									<h3 class="dashboard-panel-title" id="employee-status-title">Komposisi Status Karyawan</h3>
-									<p class="dashboard-panel-subtitle">Seluruh akun di sistem berdasarkan status akses.</p>
+									<h3 class="dashboard-panel-title" id="employee-status-title">Status Akun Karyawan</h3>
+									<p class="dashboard-panel-subtitle">Akun yang aktif, menunggu, ditolak, dan nonaktif.</p>
 								</div>
 								<p class="dashboard-panel-total">
 									<span data-count-up="employees.total">0</span>
@@ -109,7 +136,7 @@
 								</p>
 							</header>
 
-							<div class="stacked-bar" id="employee-status-bar" role="img" aria-label="Komposisi status karyawan"></div>
+							<div class="stacked-bar" id="employee-status-bar" role="img" aria-label="Status akun karyawan"></div>
 							<ul class="status-legend" id="employee-status-legend"></ul>
 						</div>
 					</section>
@@ -121,8 +148,8 @@
 					<div class="card-body">
 						<header class="dashboard-panel-header">
 							<div>
-								<h3 class="dashboard-panel-title" id="alat-kerja-title">Kesiapan Alat Kerja</h3>
-								<p class="dashboard-panel-subtitle">Kondisi dan pengembalian alat yang diserahkan.</p>
+								<h3 class="dashboard-panel-title" id="alat-kerja-title">Kondisi Alat Kerja</h3>
+								<p class="dashboard-panel-subtitle">Alat yang masih baik dan yang sudah dikembalikan.</p>
 							</div>
 						</header>
 
@@ -136,8 +163,8 @@
 					<div class="card-body">
 						<header class="dashboard-panel-header">
 							<div>
-								<h3 class="dashboard-panel-title" id="sto-kecamatan-title">Sebaran STO per Kecamatan</h3>
-								<p class="dashboard-panel-subtitle">Jumlah lokasi STO di setiap kecamatan.</p>
+								<h3 class="dashboard-panel-title" id="sto-kecamatan-title">STO per Kecamatan</h3>
+								<p class="dashboard-panel-subtitle">Jumlah STO di tiap kecamatan.</p>
 							</div>
 							<a href="{{ route("operasional.sto") }}" class="dashboard-panel-link">
 								Lihat peta
@@ -156,8 +183,8 @@
 						<div class="card-body">
 							<header class="dashboard-panel-header">
 								<div>
-									<h3 class="dashboard-panel-title" id="master-data-title">Data Master</h3>
-									<p class="dashboard-panel-subtitle">Referensi yang dipakai di seluruh modul.</p>
+									<h3 class="dashboard-panel-title" id="master-data-title">Data Utama</h3>
+									<p class="dashboard-panel-subtitle">Klik untuk melihat atau mengubah.</p>
 								</div>
 							</header>
 
@@ -169,12 +196,12 @@
 								</a>
 								<a href="{{ route("administrator.role") }}" class="master-data-item tone-violet">
 									<span class="master-data-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
-									<span class="master-data-label">Role</span>
+									<span class="master-data-label">Hak Akses</span>
 									<span class="master-data-value" data-count-up="administration.roles">0</span>
 								</a>
 								<a href="{{ route("administrator.position") }}" class="master-data-item tone-berry">
 									<span class="master-data-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
-									<span class="master-data-label">Position</span>
+									<span class="master-data-label">Jabatan</span>
 									<span class="master-data-value" data-count-up="administration.positions">0</span>
 								</a>
 							</div>
@@ -187,5 +214,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/home-dashboard.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/home-dashboard.js")"></script>
 @endpush

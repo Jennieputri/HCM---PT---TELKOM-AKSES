@@ -15,6 +15,13 @@ $(function ()
         { key: 'inactive', label: 'Nonaktif', tone: 'neutral' }
     ];
 
+    var absenStatuses =
+    [
+        { key: 'pending', label: 'Menunggu', tone: 'warning' },
+        { key: 'approved', label: 'Disetujui', tone: 'good' },
+        { key: 'rejected', label: 'Ditolak', tone: 'critical' }
+    ];
+
     function greetingForHour(hour)
     {
         if (hour < 11)
@@ -93,16 +100,16 @@ $(function ()
         });
     }
 
-    function renderEmployeeStatus(employees)
+    function renderStatusBar(barSelector, legendSelector, statuses, totals, chartLabel)
     {
-        var $bar = $('#employee-status-bar').empty();
-        var $legend = $('#employee-status-legend').empty();
+        var $bar = $(barSelector).empty();
+        var $legend = $(legendSelector).empty();
         var ariaParts = [];
 
-        $.each(employeeStatuses, function (index, status)
+        $.each(statuses, function (index, status)
         {
-            var total = employees[status.key];
-            var share = percentage(total, employees.total);
+            var total = totals[status.key];
+            var share = percentage(total, totals.total);
 
             ariaParts.push(status.label + ' ' + total);
 
@@ -123,7 +130,17 @@ $(function ()
             );
         });
 
-        $bar.attr('aria-label', 'Komposisi status karyawan: ' + ariaParts.join(', '));
+        $bar.attr('aria-label', chartLabel + ': ' + ariaParts.join(', '));
+    }
+
+    function renderAbsen(absen)
+    {
+        renderStatusBar('#absen-status-bar', '#absen-status-legend', absenStatuses, absen, 'Status pengajuan absen');
+
+        if (absen.jatah_cuti)
+        {
+            $('#leave-balance-meter').empty().append(createMeter('Sisa cuti tahunan (hari)', absen.sisa_cuti, absen.jatah_cuti, 250));
+        }
     }
 
     function createMeter(label, value, total, delay)
@@ -187,7 +204,7 @@ $(function ()
 
     function showLoadError()
     {
-        $page.find('#employee-status-legend, #alat-kerja-meters, #sto-kecamatan-bars')
+        $page.find('#absen-status-legend, #employee-status-legend, #alat-kerja-meters, #sto-kecamatan-bars')
             .empty()
             .append('<p class="dashboard-empty">Data gagal dimuat. Muat ulang halaman.</p>');
     }
@@ -207,9 +224,10 @@ $(function ()
 
             if (summary.employees)
             {
-                renderEmployeeStatus(summary.employees);
+                renderStatusBar('#employee-status-bar', '#employee-status-legend', employeeStatuses, summary.employees, 'Status akun karyawan');
             }
 
+            renderAbsen(summary.absen);
             renderAlatKerja(summary.alat_kerja);
             renderStoKecamatan(summary.sto.by_kecamatan);
         })

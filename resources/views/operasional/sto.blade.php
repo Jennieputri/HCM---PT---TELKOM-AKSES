@@ -1,10 +1,11 @@
 @extends("layouts")
 
-@section("title", "Data STO")
+@section("title", "STO")
 
 @section("content")
 	<div
 		id="sto-page"
+		data-is-hcm="{{ auth()->user()->isHcm() ? "1" : "0" }}"
 		data-list-url="{{ route("ajax.operasional.sto.list") }}"
 		data-markers-url="{{ route("ajax.operasional.sto.markers") }}"
 		data-save-url="{{ route("ajax.operasional.sto.save") }}"
@@ -14,9 +15,9 @@
 			<div class="card-header">
 				<div class="table-card-header">
 					<div>
-						<h3 class="card-title">Data STO</h3>
+						<h3 class="card-title">Peta dan Daftar STO</h3>
 						<p class="table-card-subtitle">
-							Sebaran lokasi STO Telkom Akses Palangkaraya. Klik peta atau cari koordinat untuk menandai titik baru.
+							STO (Sentral Telepon Otomat) adalah gedung pusat jaringan telepon. Klik penanda di peta untuk melihat detailnya.
 						</p>
 					</div>
 
@@ -34,10 +35,12 @@
 							<span class="filter-count d-none" data-filter-count="sto-filter-panel">0</span>
 						</button>
 
-						<button type="button" id="btn-add-sto" class="btn btn-primary">
-							<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-							Tambah STO
-						</button>
+						@if (auth()->user()->isHcm())
+							<button type="button" id="btn-add-sto" class="btn btn-primary">
+								<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+								Tambah STO
+							</button>
+						@endif
 					</div>
 				</div>
 			</div>
@@ -46,13 +49,13 @@
 				<div class="filter-panel">
 					<div class="filter-row">
 						<div class="filter-field">
-							<label for="sto-filter-kode_sto" class="form-label">Kode</label>
+							<label for="sto-filter-kode_sto" class="form-label">Kode STO</label>
 							<input
 								type="search"
 								class="form-control"
 								id="sto-filter-kode_sto"
 								name="kode_sto"
-								placeholder="Kode"
+								placeholder="Kode STO"
 								data-filter
 							/>
 						</div>
@@ -100,7 +103,7 @@
 								class="form-control"
 								id="sto-filter-koordinat"
 								name="koordinat"
-								placeholder="Lat / Long"
+								placeholder="Contoh: -2.2096"
 								data-filter
 							/>
 						</div>
@@ -117,7 +120,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -126,7 +129,7 @@
 
 			<div class="card-body">
 				<form id="sto-coordinate-search" class="sto-map-control sto-coordinate-search" role="search" novalidate>
-					<label for="sto-coordinate-input" class="visually-hidden">Cari titik berdasarkan latitude dan longitude</label>
+					<label for="sto-coordinate-input" class="visually-hidden">Cari titik di peta dengan koordinat</label>
 					<div class="input-group">
 						<span class="input-group-text">
 							<i class="bi bi-crosshair" aria-hidden="true"></i>
@@ -135,7 +138,7 @@
 							type="search"
 							class="form-control"
 							id="sto-coordinate-input"
-							placeholder="Cari latitude, longitude"
+							placeholder="Contoh: -2.2096, 113.9135"
 							autocomplete="off"
 							maxlength="60"
 							aria-describedby="sto-coordinate-error"
@@ -147,7 +150,7 @@
 					<p class="sto-coordinate-error d-none" id="sto-coordinate-error" role="alert"></p>
 				</form>
 
-				<div class="sto-map-control sto-layer-toggle" role="group" aria-label="Mode tampilan peta">
+				<div class="sto-map-control sto-layer-toggle" role="group" aria-label="Pilih tampilan peta">
 					<button type="button" class="btn active" data-map-layer="map" aria-pressed="true">
 						<i class="bi bi-map" aria-hidden="true"></i>
 						Peta
@@ -163,7 +166,7 @@
 				<table id="sto-table" class="table data-table align-middle w-100">
 					<thead>
 						<tr>
-							<th>Kode</th>
+							<th>Kode STO</th>
 							<th>Nama STO</th>
 							<th>Kecamatan</th>
 							<th>Alamat</th>
@@ -256,7 +259,7 @@
 							</div>
 
 							<div class="col-md-6 form-field">
-								<label for="sto-latitude" class="form-label">Latitude</label>
+								<label for="sto-latitude" class="form-label">Latitude (Lintang)</label>
 								<input
 									type="number"
 									class="form-control"
@@ -272,7 +275,7 @@
 							</div>
 
 							<div class="col-md-6 form-field">
-								<label for="sto-longitude" class="form-label">Longitude</label>
+								<label for="sto-longitude" class="form-label">Longitude (Bujur)</label>
 								<input
 									type="number"
 									class="form-control"
@@ -289,7 +292,7 @@
 						</div>
 
 						<p class="form-text mb-0 mt-3" id="sto-coordinate-help">
-							Klik peta atau cari koordinat, lalu pilih "Tambah STO di sini" agar latitude dan longitude terisi otomatis.
+							Tidak tahu angkanya? Tutup formulir ini, klik lokasinya di peta, lalu pilih "Tambah STO di sini".
 						</p>
 					</div>
 
@@ -312,10 +315,11 @@
 
 				<div class="modal-body">
 					<p class="mb-0">
-						Yakin ingin menghapus STO
+						Hapus STO
 						<strong id="sto-delete-name"></strong>
 						?
 					</p>
+					<p class="text-secondary mb-0">Data yang dihapus tidak bisa dikembalikan.</p>
 				</div>
 
 				<div class="modal-footer">
@@ -333,5 +337,5 @@
 
 @push("scripts")
 	<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-	<script src="{{ asset("assets/js/pages/operasional-sto.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/operasional-sto.js")"></script>
 @endpush

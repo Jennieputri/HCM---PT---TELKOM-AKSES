@@ -13,8 +13,10 @@
 			<div class="card-header">
 				<div class="table-card-header">
 					<div>
-						<h3 class="card-title">Daftar Pendaftar</h3>
-						<p class="table-card-subtitle">Akun baru dari halaman Register perlu disetujui HCM sebelum bisa login.</p>
+						<h3 class="card-title">Pendaftar Baru</h3>
+						<p class="table-card-subtitle">
+							Cek datanya, lalu setujui atau tolak. Pendaftar baru bisa masuk setelah disetujui.
+						</p>
 					</div>
 
 					<div class="table-card-actions">
@@ -44,7 +46,7 @@
 								class="form-control"
 								id="approval-filter-pendaftar"
 								name="pendaftar"
-								placeholder="Nama / NIK"
+								placeholder="Nama atau NIK"
 								data-filter
 							/>
 						</div>
@@ -84,7 +86,7 @@
 						<div class="filter-actions">
 							<button type="button" class="btn btn-filter-reset" data-filter-reset>
 								<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
-								Reset
+								Hapus Filter
 							</button>
 						</div>
 					</div>
@@ -135,5 +137,5 @@
 @endsection
 
 @push("scripts")
-	<script src="{{ asset("assets/js/pages/administrator-approval.js") }}"></script>
+	<script src="@versionedAsset("assets/js/pages/administrator-approval.js")"></script>
 @endpush

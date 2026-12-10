@@ -6,6 +6,8 @@ $(function ()
     var formModal = new bootstrap.Modal('#alat-kerja-form-modal');
     var deleteModal = new bootstrap.Modal('#alat-kerja-delete-modal');
     var alatKerjaFieldNames = ['id', 'kode_alat', 'nama_alat', 'tanggal_penyerahan', 'kondisi', 'status'];
+    var isHcm = String($page.data('is-hcm')) === '1';
+    var userNik = String($page.data('user-nik'));
     var alatKerjaIdToDelete = null;
 
     var alatKerjaTable = $('#alat-kerja-table').DataTable(
@@ -19,7 +21,7 @@ $(function ()
             { data: 'tanggal_penyerahan', render: renderDate },
             { data: 'kondisi', render: renderKondisi },
             { data: 'status', render: renderReturnStatus },
-            { data: null, orderable: false, className: 'text-end', render: renderActionButtons }
+            { data: null, orderable: false, className: 'text-end', render: renderAlatKerjaActions }
         ]
     });
 
@@ -27,6 +29,13 @@ $(function ()
     {
         alatKerjaTable.ajax.reload();
     });
+
+    function renderAlatKerjaActions(data, type, alatKerja)
+    {
+        var canManage = isHcm || String(alatKerja.nik_karyawan) === userNik;
+
+        return canManage ? renderActionButtons() : renderDetailButton();
+    }
 
     function renderKondisi(kondisi)
     {
@@ -69,7 +78,7 @@ $(function ()
             ['Karyawan', alatKerja.karyawan],
             ['Kode Alat', alatKerja.kode_alat],
             ['Nama Alat', alatKerja.nama_alat],
-            ['Tanggal Penyerahan', formatDate(alatKerja.tanggal_penyerahan)],
+            ['Tanggal Diserahkan', formatDate(alatKerja.tanggal_penyerahan)],
             ['Kondisi', alatKerja.kondisi],
             ['Status Pengembalian', alatKerja.status]
         ], alatKerja);

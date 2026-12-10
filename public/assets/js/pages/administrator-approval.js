@@ -12,7 +12,7 @@ $(function ()
         approve:
         {
             title: 'Setujui Akun',
-            message: 'Setujui pendaftaran {name}? Akun akan aktif dan bisa login.',
+            message: 'Setujui {name}? Setelah ini, akunnya bisa dipakai masuk.',
             buttonLabel: 'Setujui',
             buttonClass: 'btn-success',
             url: $page.data('approve-url')
@@ -20,7 +20,7 @@ $(function ()
         reject:
         {
             title: 'Tolak Pendaftaran',
-            message: 'Tolak pendaftaran {name}? Akun tidak akan bisa login.',
+            message: 'Tolak {name}? Akunnya tidak bisa dipakai masuk.',
             buttonLabel: 'Tolak',
             buttonClass: 'btn-danger',
             url: $page.data('reject-url')
@@ -62,21 +62,18 @@ $(function ()
 
     function renderApprovalButtons(data, type, registrant)
     {
-        var rejectButton = isPending(registrant.status)
-            ? '<button type="button" class="btn btn-icon btn-table-action is-danger btn-reject" aria-label="Tolak pendaftaran">'
-                + '<i class="bi bi-x-lg" aria-hidden="true"></i>'
-                + '</button>'
-            : '';
+        var actionButtons =
+        [
+            createActionButton('btn-detail', 'eye', 'Lihat detail'),
+            createActionButton('btn-approve is-success', 'check-lg', 'Setujui akun')
+        ];
 
-        return '<div class="table-actions">'
-            + '<button type="button" class="btn btn-icon btn-table-action btn-detail" aria-label="Lihat detail">'
-            + '<i class="bi bi-eye" aria-hidden="true"></i>'
-            + '</button>'
-            + '<button type="button" class="btn btn-icon btn-table-action is-success btn-approve" aria-label="Setujui akun">'
-            + '<i class="bi bi-check-lg" aria-hidden="true"></i>'
-            + '</button>'
-            + rejectButton
-            + '</div>';
+        if (isPending(registrant.status))
+        {
+            actionButtons.push(createActionButton('btn-reject is-danger', 'x-lg', 'Tolak pendaftaran'));
+        }
+
+        return renderTableActions(actionButtons);
     }
 
     function rowData(button)
@@ -88,7 +85,7 @@ $(function ()
     {
         var decision = decisionTypes[decisionName];
 
-        pendingDecision = { url: decision.url, id: registrant.id };
+        pendingDecision = { url: decision.url, id: registrant.id, wasPending: isPending(registrant.status) };
 
         $('#approval-confirm-title').text(decision.title);
         $('#approval-confirm-message').text(decision.message.replace('{name}', registrant.employee_label));
@@ -108,7 +105,7 @@ $(function ()
         [
             ['NIK', registrant.nik],
             ['Nama', registrant.name],
-            ['Role', registrant.role_name],
+            ['Hak Akses', registrant.role_name],
             ['Tanggal Daftar', formatDateTime(registrant.created_at)],
             ['Status', statusLabel(registrant.status)]
         ], registrant);
@@ -138,6 +135,12 @@ $(function ()
             {
                 confirmModal.hide();
                 showMessage(response.message, 'success');
+
+                if (pendingDecision.wasPending)
+                {
+                    decreaseMenuBadge('#menu-badge-approval');
+                }
+
                 pendingDecision = null;
                 approvalTable.ajax.reload(null, false);
             })

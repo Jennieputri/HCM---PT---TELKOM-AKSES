@@ -1,26 +1,20 @@
-function showFlashAlert()
+(function ()
 {
     var flashAlert = document.getElementById('flash-alert');
+
+    if (! flashAlert)
+    {
+        return;
+    }
+
     var messages = JSON.parse(flashAlert.dataset.messages);
-    var messageList = document.createElement('div');
-    var pageStyle = getComputedStyle(document.documentElement);
 
-    messages.forEach(function (message)
+    if (flashAlert.dataset.display === 'toast')
     {
-        var messageLine = document.createElement('div');
+        showSuccessToast(messages[0]);
 
-        messageLine.textContent = message;
-        messageList.appendChild(messageLine);
-    });
+        return;
+    }
 
-    Swal.fire(
-    {
-        icon: flashAlert.dataset.type,
-        title: flashAlert.dataset.title,
-        html: messageList,
-        confirmButtonText: 'OK',
-        confirmButtonColor: pageStyle.getPropertyValue('--hcm-brand').trim() || pageStyle.getPropertyValue('--bs-primary').trim()
-    });
-}
-
-showFlashAlert();
+    showAlert(flashAlert.dataset.type, flashAlert.dataset.title, messages);
+})();

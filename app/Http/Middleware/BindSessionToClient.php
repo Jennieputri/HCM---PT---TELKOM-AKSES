@@ -28,6 +28,16 @@ class BindSessionToClient
             return $next($request);
         }
 
+        if (! Auth::user()->isActive())
+        {
+            Log::channel('security')->warning('session.inactive_account', [
+                'username' => Auth::user()->nik,
+                'ip'       => $request->ip(),
+            ]);
+
+            return self::endSession($request, 'Akun Anda tidak aktif. Hubungi HCM.');
+        }
+
         $session = $request->session();
 
         if (! $session->has(self::FINGERPRINT_KEY))
@@ -53,16 +63,21 @@ class BindSessionToClient
             ]);
         }
 
+        return self::endSession($request, 'Demi keamanan, silakan masuk lagi.');
+    }
+
+    private static function endSession(Request $request, string $message)
+    {
         Auth::logout();
-        $session->invalidate();
-        $session->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         if ($request->expectsJson())
         {
-            return response()->json(['message' => 'Sesi berakhir. Silakan login kembali.'], 401);
+            return response()->json(['message' => $message], 401);
         }
 
-        return redirect()->route('login')->withErrors(['login' => 'Sesi berakhir. Silakan login kembali.']);
+        return redirect()->route('login')->withErrors(['login' => $message]);
     }
 
     private static function fingerprint(Request $request)

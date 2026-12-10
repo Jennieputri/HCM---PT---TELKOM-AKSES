@@ -24,6 +24,11 @@ trait BuildsDataTableQuery
             );
     }
 
+    private static function containsPattern(string $keyword)
+    {
+        return '%'.addcslashes($keyword, '%_\\').'%';
+    }
+
     private static function applyTextFilter(Builder $query, array $columns, ?string $keyword)
     {
         if ($keyword === null)
@@ -35,7 +40,7 @@ trait BuildsDataTableQuery
         {
             foreach ($columns as $column)
             {
-                $filterQuery->orWhere($column, 'like', '%'.$keyword.'%');
+                $filterQuery->orWhere($column, 'like', self::containsPattern($keyword));
             }
         });
     }

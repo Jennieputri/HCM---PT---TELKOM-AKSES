@@ -103,7 +103,6 @@ class AjaxController extends Controller
 
     private const ABSEN_SORTABLE_COLUMNS = [
         'tb_absen.id',
-        'tb_absen.nik_karyawan',
         'tb_employee.name',
         'tb_absen.jenis',
         'tb_absen.tanggal_mulai',
@@ -155,27 +154,27 @@ class AjaxController extends Controller
     ];
 
     private const ABSEN_SAVE_MESSAGES = [
-        'jenis.required'                      => 'Jenis absen wajib dipilih!',
-        'jenis.in'                            => 'Jenis absen tidak valid!',
-        'jenis_cuti.required_if'              => 'Jenis cuti wajib dipilih!',
-        'cuti_tanggal_mulai.required_if'      => 'Tanggal mulai cuti wajib diisi!',
-        'cuti_tanggal_selesai.required_if'    => 'Tanggal selesai cuti wajib diisi!',
-        'cuti_tanggal_selesai.after_or_equal' => 'Tanggal selesai cuti tidak boleh sebelum tanggal mulai!',
-        'alamat_selama_cuti.required_if'      => 'Alamat selama cuti wajib diisi!',
-        'telepon_cuti.required_if'            => 'Nomor telepon selama cuti wajib diisi!',
-        'alasan_cuti.required_if'             => 'Alasan cuti wajib diisi!',
-        'tanggal_surat.required_if'           => 'Tanggal surat wajib diisi!',
-        'perihal_pekerjaan.required_if'       => 'Perihal pekerjaan wajib diisi!',
-        'lokasi_pekerjaan.required_if'        => 'Lokasi pekerjaan wajib diisi!',
-        'sppd_tanggal_mulai.required_if'      => 'Tanggal mulai penugasan wajib diisi!',
-        'sppd_tanggal_selesai.required_if'    => 'Tanggal selesai penugasan wajib diisi!',
-        'sppd_tanggal_selesai.after_or_equal' => 'Tanggal selesai penugasan tidak boleh sebelum tanggal mulai!',
-        'tanggal_mulai.required_if'           => 'Tanggal mulai sakit wajib diisi!',
-        'tanggal_selesai.required_if'         => 'Tanggal selesai sakit wajib diisi!',
-        'tanggal_selesai.after_or_equal'      => 'Tanggal selesai sakit tidak boleh sebelum tanggal mulai!',
-        'keterangan.required_if'              => 'Keterangan sakit wajib diisi!',
-        'surat_dokter.mimes'                  => 'Surat dokter harus berformat PDF, JPG, JPEG, atau PNG!',
-        'surat_dokter.max'                    => 'Ukuran surat dokter maksimal 2 MB!',
+        'jenis.required'                      => 'Pilih jenis absen.',
+        'jenis.in'                            => 'Jenis absen ini tidak ada. Pilih dari daftar.',
+        'jenis_cuti.required_if'              => 'Pilih jenis cuti.',
+        'cuti_tanggal_mulai.required_if'      => 'Isi tanggal mulai cuti.',
+        'cuti_tanggal_selesai.required_if'    => 'Isi tanggal selesai cuti.',
+        'cuti_tanggal_selesai.after_or_equal' => 'Tanggal selesai cuti tidak boleh sebelum tanggal mulai.',
+        'alamat_selama_cuti.required_if'      => 'Isi alamat selama cuti.',
+        'telepon_cuti.required_if'            => 'Isi nomor HP yang bisa dihubungi.',
+        'alasan_cuti.required_if'             => 'Isi alasan cuti.',
+        'tanggal_surat.required_if'           => 'Isi tanggal surat.',
+        'perihal_pekerjaan.required_if'       => 'Isi tugas yang dikerjakan.',
+        'lokasi_pekerjaan.required_if'        => 'Isi lokasi tugas.',
+        'sppd_tanggal_mulai.required_if'      => 'Isi tanggal mulai tugas.',
+        'sppd_tanggal_selesai.required_if'    => 'Isi tanggal selesai tugas.',
+        'sppd_tanggal_selesai.after_or_equal' => 'Tanggal selesai tugas tidak boleh sebelum tanggal mulai.',
+        'tanggal_mulai.required_if'           => 'Isi tanggal mulai sakit.',
+        'tanggal_selesai.required_if'         => 'Isi tanggal selesai sakit.',
+        'tanggal_selesai.after_or_equal'      => 'Tanggal selesai sakit tidak boleh sebelum tanggal mulai.',
+        'keterangan.required_if'              => 'Isi keterangan sakit.',
+        'surat_dokter.mimes'                  => 'Surat dokter harus file PDF, JPG, atau PNG.',
+        'surat_dokter.max'                    => 'File surat dokter terlalu besar. Paling besar 2 MB.',
     ];
 
     private const ABSEN_DECISION_RULES = [
@@ -184,10 +183,17 @@ class AjaxController extends Controller
     ];
 
     private const ABSEN_DECISION_MESSAGES = [
-        'keterangan_admin.required' => 'Keterangan dari HCM wajib diisi!',
+        'keterangan_admin.required' => 'Isi catatan HCM.',
     ];
 
     private const SPPD_KARYAWAN_FIELDS = ['nik', 'nama', 'position', 'kota_asal', 'kota_tujuan'];
+
+    private const PERSONAL_ABSENCE_DATE_FIELDS = [
+        'Cuti'  => ['cuti_tanggal_mulai', 'cuti_tanggal_selesai'],
+        'Sakit' => ['tanggal_mulai', 'tanggal_selesai'],
+    ];
+
+    private const MAX_LEAVE_DAYS = 366;
 
     private const MAX_STO_MARKERS = 500;
 
@@ -195,7 +201,9 @@ class AjaxController extends Controller
 
     public function dashboard_summary()
     {
-        return response()->json(HomeModel::dashboardSummary(Auth::user()->isHcm()));
+        $user = Auth::user();
+
+        return response()->json(HomeModel::dashboardSummary($user->isHcm(), (int) $user->nik));
     }
 
     public function approval_list(Request $request)
@@ -223,12 +231,12 @@ class AjaxController extends Controller
         if ($approvedRows === 0)
         {
             return response()->json([
-                'message' => 'Akun ini tidak sedang menunggu persetujuan.',
+                'message' => 'Akun ini sudah diproses.',
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Akun berhasil disetujui dan sekarang bisa login.',
+            'message' => 'Akun disetujui. Sekarang sudah bisa masuk.',
         ]);
     }
 
@@ -248,12 +256,12 @@ class AjaxController extends Controller
         if ($rejectedRows === 0)
         {
             return response()->json([
-                'message' => 'Akun ini tidak sedang menunggu persetujuan.',
+                'message' => 'Akun ini sudah diproses.',
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Pendaftaran akun berhasil ditolak.',
+            'message' => 'Pendaftaran ditolak.',
         ]);
     }
 
@@ -280,24 +288,45 @@ class AjaxController extends Controller
             'status'       => 'required|in:0,1',
             'password'     => 'required_without:id|nullable|string|min:8|max:255',
         ], [
-            'nik.required'              => 'NIK wajib diisi!',
-            'nik.integer'               => 'NIK harus berupa angka!',
-            'nik.unique'                => 'NIK sudah terdaftar!',
-            'name.required'             => 'Nama wajib diisi!',
-            'no_ktp.digits'             => 'No. KTP harus terdiri dari 16 digit!',
-            'number_phone.regex'        => 'No. HP hanya boleh angka dan tanda +.',
-            'email.email'               => 'Format email tidak valid!',
-            'role_id.required'          => 'Role wajib dipilih!',
-            'status.required'           => 'Status wajib dipilih!',
-            'password.required_without' => 'Password wajib diisi untuk karyawan baru!',
-            'password.min'              => 'Password minimal 8 karakter!',
+            'nik.required'              => 'Isi NIK.',
+            'nik.integer'               => 'NIK hanya boleh angka.',
+            'nik.unique'                => 'NIK ini sudah terdaftar.',
+            'name.required'             => 'Isi nama.',
+            'no_ktp.digits'             => 'Nomor KTP harus 16 angka.',
+            'number_phone.regex'        => 'Nomor HP hanya boleh angka dan tanda +.',
+            'email.email'               => 'Email salah. Contoh: nama@contoh.com',
+            'role_id.required'          => 'Pilih hak akses.',
+            'status.required'           => 'Pilih status.',
+            'password.required_without' => 'Isi password untuk karyawan baru.',
+            'password.min'              => 'Password minimal 8 karakter.',
         ]);
+
+        $this->ensureOwnAccessIsKept($employee);
 
         AdministratorModel::saveEmployee($employee, Auth::id());
+        Auth::user()->refresh();
 
         return response()->json([
-            'message' => 'Data karyawan berhasil disimpan.',
+            'message' => 'Karyawan tersimpan.',
         ]);
+    }
+
+    private function ensureOwnAccessIsKept(array $employee)
+    {
+        if ((int) ($employee['id'] ?? 0) !== (int) Auth::id())
+        {
+            return;
+        }
+
+        if ((int) $employee['status'] !== AuthModel::STATUS_ACTIVE)
+        {
+            throw ValidationException::withMessages(['status' => 'Anda tidak bisa menonaktifkan akun sendiri.']);
+        }
+
+        if ((int) $employee['role_id'] !== (int) Auth::user()->role_id)
+        {
+            throw ValidationException::withMessages(['role_id' => 'Anda tidak bisa mengganti hak akses sendiri.']);
+        }
     }
 
     public function employee_delete(Request $request)
@@ -309,14 +338,21 @@ class AjaxController extends Controller
         if ((int) $request->id === (int) Auth::id())
         {
             return response()->json([
-                'message' => 'Akun yang sedang Anda pakai tidak bisa dihapus.',
+                'message' => 'Anda tidak bisa menghapus akun sendiri.',
+            ], 422);
+        }
+
+        if (AdministratorModel::hasOperationalRecords($request->id))
+        {
+            return response()->json([
+                'message' => 'Karyawan ini masih punya data absen atau alat kerja, jadi tidak bisa dihapus. Ubah statusnya jadi Nonaktif.',
             ], 422);
         }
 
         AdministratorModel::deleteEmployee($request->id);
 
         return response()->json([
-            'message' => 'Data karyawan berhasil dihapus.',
+            'message' => 'Karyawan dihapus.',
         ]);
     }
 
@@ -352,14 +388,19 @@ class AjaxController extends Controller
             'id'   => 'nullable|integer|exists:tb_role,id',
             'name' => ['required', 'string', 'max:100', Rule::unique('tb_role', 'name')->ignore($request->id)],
         ], [
-            'name.required' => 'Nama role wajib diisi!',
-            'name.unique'   => 'Nama role sudah ada!',
+            'name.required' => 'Isi nama hak akses.',
+            'name.unique'   => 'Hak akses ini sudah ada.',
         ]);
+
+        if (! empty($role['id']) && AdministratorModel::isSystemRole($role['id']))
+        {
+            throw ValidationException::withMessages(['name' => 'Hak akses bawaan tidak bisa diganti namanya.']);
+        }
 
         AdministratorModel::saveRole($role, Auth::id());
 
         return response()->json([
-            'message' => 'Data role berhasil disimpan.',
+            'message' => 'Hak akses tersimpan.',
         ]);
     }
 
@@ -369,17 +410,24 @@ class AjaxController extends Controller
             'id' => 'required|integer|exists:tb_role,id',
         ]);
 
+        if (AdministratorModel::isSystemRole($request->id))
+        {
+            return response()->json([
+                'message' => 'Hak akses bawaan tidak bisa dihapus.',
+            ], 422);
+        }
+
         if (AdministratorModel::isRoleUsed($request->id))
         {
             return response()->json([
-                'message' => 'Role masih dipakai karyawan, tidak bisa dihapus.',
+                'message' => 'Hak akses ini masih dipakai karyawan, jadi tidak bisa dihapus.',
             ], 422);
         }
 
         AdministratorModel::deleteRole($request->id);
 
         return response()->json([
-            'message' => 'Data role berhasil dihapus.',
+            'message' => 'Hak akses dihapus.',
         ]);
     }
 
@@ -398,14 +446,14 @@ class AjaxController extends Controller
             'id'   => 'nullable|integer|exists:tb_position,id',
             'name' => ['required', 'string', 'max:100', Rule::unique('tb_position', 'name')->ignore($request->id)],
         ], [
-            'name.required' => 'Nama position wajib diisi!',
-            'name.unique'   => 'Nama position sudah ada!',
+            'name.required' => 'Isi nama jabatan.',
+            'name.unique'   => 'Jabatan ini sudah ada.',
         ]);
 
         AdministratorModel::savePosition($position, Auth::id());
 
         return response()->json([
-            'message' => 'Data position berhasil disimpan.',
+            'message' => 'Jabatan tersimpan.',
         ]);
     }
 
@@ -418,7 +466,7 @@ class AjaxController extends Controller
         AdministratorModel::deletePosition($request->id);
 
         return response()->json([
-            'message' => 'Data position berhasil dihapus.',
+            'message' => 'Jabatan dihapus.',
         ]);
     }
 
@@ -436,6 +484,7 @@ class AjaxController extends Controller
     {
         return response()->json([
             'nomor_dokumen' => AbsenModel::nextNomorDokumen(),
+            'sisa_cuti'     => AbsenModel::remainingAnnualLeave((int) Auth::user()->nik),
         ]);
     }
 
@@ -453,12 +502,12 @@ class AjaxController extends Controller
 
             if (! $existing)
             {
-                return response()->json(['message' => 'Pengajuan tidak ditemukan atau bukan milik Anda.'], 403);
+                return response()->json(['message' => 'Pengajuan ini tidak ada atau bukan milik Anda.'], 403);
             }
 
             if ($existing->status !== AbsenModel::STATUS_PENDING)
             {
-                return response()->json(['message' => 'Pengajuan yang sudah diproses tidak dapat diedit.'], 422);
+                return response()->json(['message' => 'Pengajuan ini sudah diproses, jadi tidak bisa diubah.'], 422);
             }
         }
 
@@ -473,6 +522,8 @@ class AjaxController extends Controller
         {
             $pengajuan['lama_cuti'] = $this->countLeaveDays($pengajuan['cuti_tanggal_mulai'], $pengajuan['cuti_tanggal_selesai']);
         }
+
+        $this->ensureAbsenceIsAvailable($pengajuan, $nik, $existing);
 
         $oldSuratPath    = $existing->surat_dokter_path ?? null;
         $newSuratPath    = $request->hasFile('surat_dokter') ? $request->file('surat_dokter')->store('absen/surat-dokter', 'local') : null;
@@ -498,7 +549,7 @@ class AjaxController extends Controller
         }
 
         return response()->json([
-            'message'       => $existing ? 'Pengajuan berhasil diperbarui.' : 'Pengajuan berhasil diajukan.',
+            'message'       => $existing ? 'Perubahan tersimpan.' : 'Pengajuan terkirim. Tunggu persetujuan HCM.',
             'nomor_dokumen' => $nomorDokumen,
         ]);
     }
@@ -516,12 +567,12 @@ class AjaxController extends Controller
 
         if (! $absen)
         {
-            return response()->json(['message' => 'Pengajuan tidak ditemukan atau bukan milik Anda.'], 403);
+            return response()->json(['message' => 'Pengajuan ini tidak ada atau bukan milik Anda.'], 403);
         }
 
         if ($absen->status !== AbsenModel::STATUS_PENDING)
         {
-            return response()->json(['message' => 'Pengajuan yang sudah diproses tidak dapat dihapus.'], 422);
+            return response()->json(['message' => 'Pengajuan ini sudah diproses, jadi tidak bisa dihapus.'], 422);
         }
 
         AbsenModel::delete($absen->id, $nik);
@@ -532,7 +583,7 @@ class AjaxController extends Controller
         }
 
         return response()->json([
-            'message' => 'Pengajuan berhasil dihapus.',
+            'message' => 'Pengajuan dihapus.',
         ]);
     }
 
@@ -544,11 +595,11 @@ class AjaxController extends Controller
 
         if (! AbsenModel::approve($decision['id'], $decision['keterangan_admin'], (int) Auth::user()->nik))
         {
-            return response()->json(['message' => 'Pengajuan tidak ditemukan atau sudah diproses sebelumnya.'], 422);
+            return response()->json(['message' => 'Pengajuan ini tidak ada atau sudah diproses.'], 422);
         }
 
         return response()->json([
-            'message' => 'Pengajuan berhasil disetujui. PDF sudah dapat diunduh.',
+            'message' => 'Pengajuan disetujui. PDF sudah bisa diunduh.',
         ]);
     }
 
@@ -558,13 +609,13 @@ class AjaxController extends Controller
 
         $decision = $request->validate(self::ABSEN_DECISION_RULES, self::ABSEN_DECISION_MESSAGES);
 
-        if (! AbsenModel::reject($decision['id'], $decision['keterangan_admin']))
+        if (! AbsenModel::reject($decision['id'], $decision['keterangan_admin'], (int) Auth::user()->nik))
         {
-            return response()->json(['message' => 'Pengajuan tidak ditemukan atau sudah diproses sebelumnya.'], 422);
+            return response()->json(['message' => 'Pengajuan ini tidak ada atau sudah diproses.'], 422);
         }
 
         return response()->json([
-            'message' => 'Pengajuan berhasil ditolak.',
+            'message' => 'Pengajuan ditolak.',
         ]);
     }
 
@@ -585,7 +636,7 @@ class AjaxController extends Controller
         {
             report($exception);
 
-            abort(500, 'PDF tidak berhasil dibuat.');
+            abort(500, 'PDF gagal dibuat. Coba lagi.');
         }
 
         Log::channel('audit')->info('absen.pdf.download', [
@@ -599,6 +650,28 @@ class AjaxController extends Controller
             'Content-Disposition' => 'attachment; filename="'.$absen->nomor_dokumen.'.pdf"',
             'Cache-Control'       => 'no-store, private',
         ]);
+    }
+
+    public function absen_surat_dokter(int $id)
+    {
+        $user  = Auth::user();
+        $absen = AbsenModel::findSuratDokter($id);
+
+        abort_unless($absen, 404);
+        abort_unless($user->isHcm() || (int) $user->nik === (int) $absen->nik_karyawan, 403);
+        abort_unless($absen->surat_dokter_path && Storage::disk('local')->exists($absen->surat_dokter_path), 404, 'Surat dokter tidak ditemukan.');
+
+        Log::channel('audit')->info('absen.surat-dokter.download', [
+            'username'      => $user->nik,
+            'nomor_dokumen' => $absen->nomor_dokumen,
+            'ip'            => request()->ip(),
+        ]);
+
+        return Storage::disk('local')->download(
+            $absen->surat_dokter_path,
+            $absen->nomor_dokumen.'-surat-dokter.'.pathinfo($absen->surat_dokter_path, PATHINFO_EXTENSION),
+            ['Cache-Control' => 'no-store, private'],
+        );
     }
 
     private function completeSppdKaryawan(array $submittedRows)
@@ -618,7 +691,7 @@ class AjaxController extends Controller
             if ($filledCount < count(self::SPPD_KARYAWAN_FIELDS))
             {
                 throw ValidationException::withMessages([
-                    'sppd_karyawan' => 'Data karyawan SPPD pada baris '.($rowIndex + 1).' belum lengkap. Lengkapi NIK, nama, posisi, kota asal, dan kota tujuan.',
+                    'sppd_karyawan' => 'Baris '.($rowIndex + 1).' belum lengkap. Isi NIK, nama, jabatan, kota asal, dan kota tujuan.',
                 ]);
             }
 
@@ -628,7 +701,7 @@ class AjaxController extends Controller
         if ($completeRows === [])
         {
             throw ValidationException::withMessages([
-                'sppd_karyawan' => 'Minimal satu karyawan yang ditugaskan wajib diisi.',
+                'sppd_karyawan' => 'Isi minimal 1 karyawan yang bertugas.',
             ]);
         }
 
@@ -637,7 +710,35 @@ class AjaxController extends Controller
 
     private function countLeaveDays(string $startDate, string $endDate)
     {
-        return (new \DateTimeImmutable($startDate))->diff(new \DateTimeImmutable($endDate))->days + 1;
+        $leaveDays = (new \DateTimeImmutable($startDate))->diff(new \DateTimeImmutable($endDate))->days + 1;
+
+        if ($leaveDays > self::MAX_LEAVE_DAYS)
+        {
+            throw ValidationException::withMessages([
+                'cuti_tanggal_selesai' => 'Cuti paling lama '.self::MAX_LEAVE_DAYS.' hari.',
+            ]);
+        }
+
+        return $leaveDays;
+    }
+
+    private function ensureAbsenceIsAvailable(array $pengajuan, int $nik, ?object $existing)
+    {
+        if (! isset(self::PERSONAL_ABSENCE_DATE_FIELDS[$pengajuan['jenis']]))
+        {
+            return;
+        }
+
+        [$startField, $endField] = self::PERSONAL_ABSENCE_DATE_FIELDS[$pengajuan['jenis']];
+
+        $conflictingNomor = AbsenModel::conflictingNomorDokumen($nik, $pengajuan[$startField], $pengajuan[$endField], $existing->id ?? null);
+
+        if ($conflictingNomor)
+        {
+            throw ValidationException::withMessages([
+                $startField => 'Tanggal ini sudah dipakai di pengajuan '.$conflictingNomor.'.',
+            ]);
+        }
     }
 
     public function alat_kerja_list(Request $request)
@@ -659,20 +760,27 @@ class AjaxController extends Controller
             'kondisi'            => 'required|in:Baik,Rusak',
             'status'             => 'required|in:Sudah Dikembalikan,Belum Dikembalikan',
         ], [
-            'kode_alat.required'          => 'Kode alat wajib diisi!',
-            'kode_alat.unique'            => 'Kode alat sudah digunakan!',
-            'nama_alat.required'          => 'Nama alat wajib diisi!',
-            'tanggal_penyerahan.required' => 'Tanggal penyerahan wajib diisi!',
-            'kondisi.required'            => 'Kondisi alat wajib dipilih!',
-            'status.required'             => 'Status pengembalian wajib dipilih!',
+            'kode_alat.required'          => 'Isi kode alat.',
+            'kode_alat.unique'            => 'Kode alat ini sudah dipakai.',
+            'nama_alat.required'          => 'Isi nama alat.',
+            'tanggal_penyerahan.required' => 'Isi tanggal diserahkan.',
+            'kondisi.required'            => 'Pilih kondisi alat.',
+            'status.required'             => 'Pilih status pengembalian.',
         ]);
 
-        $alatKerja['nik_karyawan'] = Auth::user()->nik;
+        if (empty($alatKerja['id']))
+        {
+            OperasionalModel::createAlatKerja($alatKerja, Auth::user()->nik, Auth::id());
+        }
+        else
+        {
+            $this->ensureCanManageAlatKerja($alatKerja['id']);
 
-        OperasionalModel::saveAlatKerja($alatKerja, Auth::id());
+            OperasionalModel::updateAlatKerja($alatKerja, Auth::id());
+        }
 
         return response()->json([
-            'message' => 'Data alat kerja berhasil disimpan.',
+            'message' => 'Alat kerja tersimpan.',
         ]);
     }
 
@@ -682,11 +790,31 @@ class AjaxController extends Controller
             'id' => 'required|integer|exists:tb_alat_kerja,id',
         ]);
 
+        $this->ensureCanManageAlatKerja($request->id);
+
         OperasionalModel::deleteAlatKerja($request->id);
 
         return response()->json([
-            'message' => 'Data alat kerja berhasil dihapus.',
+            'message' => 'Alat kerja dihapus.',
         ]);
+    }
+
+    private function ensureCanManageAlatKerja($alatKerjaId)
+    {
+        $user = Auth::user();
+
+        if ($user->isHcm() || (int) OperasionalModel::alatKerjaOwnerNik($alatKerjaId) === (int) $user->nik)
+        {
+            return;
+        }
+
+        Log::channel('security')->warning('Account blocked from managing alat kerja of another employee.', [
+            'nik'           => $user->nik,
+            'alat_kerja_id' => (int) $alatKerjaId,
+            'ip'            => request()->ip(),
+        ]);
+
+        abort(403, 'Alat kerja ini bukan milik Anda.');
     }
 
     public function sto_list(Request $request)
@@ -719,21 +847,21 @@ class AjaxController extends Controller
             'longitude' => 'required|numeric|between:-180,180',
             'status'    => 'required|in:Aktif,Nonaktif',
         ], [
-            'kode_sto.required'  => 'Kode STO wajib diisi!',
-            'kode_sto.unique'    => 'Kode STO sudah digunakan!',
-            'nama_sto.required'  => 'Nama STO wajib diisi!',
-            'alamat.required'    => 'Alamat wajib diisi!',
-            'latitude.required'  => 'Latitude wajib diisi!',
-            'latitude.between'   => 'Latitude harus di antara -90 dan 90!',
-            'longitude.required' => 'Longitude wajib diisi!',
-            'longitude.between'  => 'Longitude harus di antara -180 dan 180!',
-            'status.required'    => 'Status wajib dipilih!',
+            'kode_sto.required'  => 'Isi kode STO.',
+            'kode_sto.unique'    => 'Kode STO ini sudah dipakai.',
+            'nama_sto.required'  => 'Isi nama STO.',
+            'alamat.required'    => 'Isi alamat.',
+            'latitude.required'  => 'Isi latitude.',
+            'latitude.between'   => 'Latitude harus di antara -90 dan 90.',
+            'longitude.required' => 'Isi longitude.',
+            'longitude.between'  => 'Longitude harus di antara -180 dan 180.',
+            'status.required'    => 'Pilih status.',
         ]);
 
         OperasionalModel::saveSto($sto);
 
         return response()->json([
-            'message' => 'Data STO berhasil disimpan.',
+            'message' => 'STO tersimpan.',
         ]);
     }
 
@@ -746,7 +874,7 @@ class AjaxController extends Controller
         OperasionalModel::deleteSto($request->id);
 
         return response()->json([
-            'message' => 'Data STO berhasil dihapus.',
+            'message' => 'STO dihapus.',
         ]);
     }
 
