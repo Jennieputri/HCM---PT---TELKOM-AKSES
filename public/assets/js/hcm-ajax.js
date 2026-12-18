@@ -394,7 +394,7 @@ function showFieldErrors(errors, $form)
 
     if (messagesWithoutField.length > 0)
     {
-        showMessage(messagesWithoutField.join('\n'), 'error');
+        showAlert('error', 'Gagal', messagesWithoutField);
     }
 }
 
@@ -415,7 +415,7 @@ function decreaseMenuBadge(badgeSelector)
 
 function showFormErrors(xhr, $form)
 {
-    if (xhr.status !== 422 || ! xhr.responseJSON.errors)
+    if (xhr.status !== 422 || ! (xhr.responseJSON && xhr.responseJSON.errors))
     {
         showMessage(readErrorMessage(xhr), 'error');
 

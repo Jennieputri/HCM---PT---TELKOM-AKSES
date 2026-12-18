@@ -81,7 +81,11 @@ $(function ()
         ]
     });
 
-    bindFilterPanel($filterPanel, reloadStoData);
+    bindFilterPanel($filterPanel, function ()
+    {
+        stoTable.ajax.reload();
+        loadMarkers();
+    });
 
     function coordinateLabel(sto)
     {

@@ -123,34 +123,34 @@ class AjaxController extends Controller
     private const ABSEN_SAVE_RULES = [
         'id'                           => 'nullable|integer|exists:tb_absen,id',
         'jenis'                        => 'required|in:SPPD,Sakit,Cuti',
-        'jenis_cuti'                   => 'required_if:jenis,Cuti|nullable|in:Tahunan,Besar,CAP,Sakit,Bersalin,Haid',
-        'band'                         => 'nullable|string|max:100',
-        'jabatan'                      => 'nullable|string|max:150',
-        'unit_kerja'                   => 'nullable|string|max:150',
-        'cuti_tanggal_mulai'           => 'required_if:jenis,Cuti|nullable|date',
-        'cuti_tanggal_selesai'         => 'required_if:jenis,Cuti|nullable|date|after_or_equal:cuti_tanggal_mulai',
-        'alamat_selama_cuti'           => 'required_if:jenis,Cuti|nullable|string|max:5000',
-        'telepon_cuti'                 => 'required_if:jenis,Cuti|nullable|string|max:20',
-        'perjalanan_berangkat_mulai'   => 'nullable|date',
-        'perjalanan_berangkat_selesai' => 'nullable|date|after_or_equal:perjalanan_berangkat_mulai',
-        'perjalanan_pulang_mulai'      => 'nullable|date',
-        'perjalanan_pulang_selesai'    => 'nullable|date|after_or_equal:perjalanan_pulang_mulai',
-        'alasan_cuti'                  => 'required_if:jenis,Cuti|nullable|string|max:5000',
-        'tanggal_surat'                => 'required_if:jenis,SPPD|nullable|date',
-        'perihal_pekerjaan'            => 'required_if:jenis,SPPD|nullable|string|max:255',
-        'lokasi_pekerjaan'             => 'required_if:jenis,SPPD|nullable|string|max:255',
-        'sppd_tanggal_mulai'           => 'required_if:jenis,SPPD|nullable|date',
-        'sppd_tanggal_selesai'         => 'required_if:jenis,SPPD|nullable|date|after_or_equal:sppd_tanggal_mulai',
-        'sppd_karyawan'                => 'nullable|array|max:3',
-        'sppd_karyawan.*.nik'          => 'nullable|string|max:30',
-        'sppd_karyawan.*.nama'         => 'nullable|string|max:150',
-        'sppd_karyawan.*.position'     => 'nullable|string|max:150',
-        'sppd_karyawan.*.kota_asal'    => 'nullable|string|max:150',
-        'sppd_karyawan.*.kota_tujuan'  => 'nullable|string|max:150',
-        'tanggal_mulai'                => 'required_if:jenis,Sakit|nullable|date',
-        'tanggal_selesai'              => 'required_if:jenis,Sakit|nullable|date|after_or_equal:tanggal_mulai',
-        'keterangan'                   => 'required_if:jenis,Sakit|nullable|string|max:5000',
-        'surat_dokter'                 => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
+        'jenis_cuti'                   => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|in:Tahunan,Besar,CAP,Sakit,Bersalin,Haid',
+        'band'                         => 'exclude_unless:jenis,Cuti|nullable|string|max:100',
+        'jabatan'                      => 'exclude_unless:jenis,Cuti|nullable|string|max:150',
+        'unit_kerja'                   => 'exclude_unless:jenis,Cuti|nullable|string|max:150',
+        'cuti_tanggal_mulai'           => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|date',
+        'cuti_tanggal_selesai'         => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|date|after_or_equal:cuti_tanggal_mulai',
+        'alamat_selama_cuti'           => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|string|max:5000',
+        'telepon_cuti'                 => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|string|max:20',
+        'perjalanan_berangkat_mulai'   => 'exclude_unless:jenis,Cuti|nullable|date',
+        'perjalanan_berangkat_selesai' => 'exclude_unless:jenis,Cuti|nullable|date|after_or_equal:perjalanan_berangkat_mulai',
+        'perjalanan_pulang_mulai'      => 'exclude_unless:jenis,Cuti|nullable|date',
+        'perjalanan_pulang_selesai'    => 'exclude_unless:jenis,Cuti|nullable|date|after_or_equal:perjalanan_pulang_mulai',
+        'alasan_cuti'                  => 'exclude_unless:jenis,Cuti|required_if:jenis,Cuti|nullable|string|max:5000',
+        'tanggal_surat'                => 'exclude_unless:jenis,SPPD|required_if:jenis,SPPD|nullable|date',
+        'perihal_pekerjaan'            => 'exclude_unless:jenis,SPPD|required_if:jenis,SPPD|nullable|string|max:255',
+        'lokasi_pekerjaan'             => 'exclude_unless:jenis,SPPD|required_if:jenis,SPPD|nullable|string|max:255',
+        'sppd_tanggal_mulai'           => 'exclude_unless:jenis,SPPD|required_if:jenis,SPPD|nullable|date',
+        'sppd_tanggal_selesai'         => 'exclude_unless:jenis,SPPD|required_if:jenis,SPPD|nullable|date|after_or_equal:sppd_tanggal_mulai',
+        'sppd_karyawan'                => 'exclude_unless:jenis,SPPD|nullable|array|max:3',
+        'sppd_karyawan.*.nik'          => 'exclude_unless:jenis,SPPD|nullable|string|max:30',
+        'sppd_karyawan.*.nama'         => 'exclude_unless:jenis,SPPD|nullable|string|max:150',
+        'sppd_karyawan.*.position'     => 'exclude_unless:jenis,SPPD|nullable|string|max:150',
+        'sppd_karyawan.*.kota_asal'    => 'exclude_unless:jenis,SPPD|nullable|string|max:150',
+        'sppd_karyawan.*.kota_tujuan'  => 'exclude_unless:jenis,SPPD|nullable|string|max:150',
+        'tanggal_mulai'                => 'exclude_unless:jenis,Sakit|required_if:jenis,Sakit|nullable|date',
+        'tanggal_selesai'              => 'exclude_unless:jenis,Sakit|required_if:jenis,Sakit|nullable|date|after_or_equal:tanggal_mulai',
+        'keterangan'                   => 'exclude_unless:jenis,Sakit|required_if:jenis,Sakit|nullable|string|max:5000',
+        'surat_dokter'                 => 'exclude_unless:jenis,Sakit|nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
     ];
 
     private const ABSEN_SAVE_MESSAGES = [
@@ -278,7 +278,7 @@ class AjaxController extends Controller
     {
         $employee = $request->validate([
             'id'           => 'nullable|integer|exists:tb_employee,id',
-            'nik'          => ['required', 'integer', 'min:1', 'max:2147483647', Rule::unique('tb_employee', 'nik')->ignore($request->id)],
+            'nik'          => ['required', 'integer', 'min:1', 'max:2147483647', Rule::unique('tb_employee', 'nik')->ignore((int) $request->id)],
             'name'         => 'required|string|max:100',
             'no_ktp'       => 'nullable|string|digits:16',
             'number_phone' => 'nullable|string|max:15|regex:/^[0-9+]+$/',
@@ -386,7 +386,7 @@ class AjaxController extends Controller
     {
         $role = $request->validate([
             'id'   => 'nullable|integer|exists:tb_role,id',
-            'name' => ['required', 'string', 'max:100', Rule::unique('tb_role', 'name')->ignore($request->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('tb_role', 'name')->ignore((int) $request->id)],
         ], [
             'name.required' => 'Isi nama hak akses.',
             'name.unique'   => 'Hak akses ini sudah ada.',
@@ -444,7 +444,7 @@ class AjaxController extends Controller
     {
         $position = $request->validate([
             'id'   => 'nullable|integer|exists:tb_position,id',
-            'name' => ['required', 'string', 'max:100', Rule::unique('tb_position', 'name')->ignore($request->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('tb_position', 'name')->ignore((int) $request->id)],
         ], [
             'name.required' => 'Isi nama jabatan.',
             'name.unique'   => 'Jabatan ini sudah ada.',
@@ -521,12 +521,14 @@ class AjaxController extends Controller
         if ($pengajuan['jenis'] === 'Cuti')
         {
             $pengajuan['lama_cuti'] = $this->countLeaveDays($pengajuan['cuti_tanggal_mulai'], $pengajuan['cuti_tanggal_selesai']);
+
+            $this->ensureAnnualLeaveIsEnough($pengajuan, $nik, $existing);
         }
 
         $this->ensureAbsenceIsAvailable($pengajuan, $nik, $existing);
 
         $oldSuratPath    = $existing->surat_dokter_path ?? null;
-        $newSuratPath    = $request->hasFile('surat_dokter') ? $request->file('surat_dokter')->store('absen/surat-dokter', 'local') : null;
+        $newSuratPath    = isset($pengajuan['surat_dokter']) ? $pengajuan['surat_dokter']->store('absen/surat-dokter', 'local') : null;
         $suratDokterPath = $pengajuan['jenis'] === 'Sakit' ? ($newSuratPath ?? $oldSuratPath) : null;
 
         try
@@ -722,6 +724,24 @@ class AjaxController extends Controller
         return $leaveDays;
     }
 
+    private function ensureAnnualLeaveIsEnough(array $pengajuan, int $nik, ?object $existing)
+    {
+        if ($pengajuan['jenis_cuti'] !== 'Tahunan')
+        {
+            return;
+        }
+
+        $leaveYear     = (int) substr($pengajuan['cuti_tanggal_mulai'], 0, 4);
+        $remainingDays = AbsenModel::remainingAnnualLeave($nik, $leaveYear, $existing->id ?? null);
+
+        if ($pengajuan['lama_cuti'] > $remainingDays)
+        {
+            throw ValidationException::withMessages([
+                'cuti_tanggal_selesai' => 'Cuti tahunan '.$pengajuan['lama_cuti'].' hari melebihi sisa cuti Anda di tahun '.$leaveYear.' ('.$remainingDays.' hari).',
+            ]);
+        }
+    }
+
     private function ensureAbsenceIsAvailable(array $pengajuan, int $nik, ?object $existing)
     {
         if (! isset(self::PERSONAL_ABSENCE_DATE_FIELDS[$pengajuan['jenis']]))
@@ -754,7 +774,7 @@ class AjaxController extends Controller
     {
         $alatKerja = $request->validate([
             'id'                 => 'nullable|integer|exists:tb_alat_kerja,id',
-            'kode_alat'          => ['required', 'string', 'max:50', Rule::unique('tb_alat_kerja', 'kode_alat')->ignore($request->id)],
+            'kode_alat'          => ['required', 'string', 'max:50', Rule::unique('tb_alat_kerja', 'kode_alat')->ignore((int) $request->id)],
             'nama_alat'          => 'required|string|max:100',
             'tanggal_penyerahan' => 'required|date',
             'kondisi'            => 'required|in:Baik,Rusak',
@@ -839,7 +859,7 @@ class AjaxController extends Controller
     {
         $sto = $request->validate([
             'id'        => 'nullable|integer|exists:tb_sto,id',
-            'kode_sto'  => ['required', 'string', 'max:20', Rule::unique('tb_sto', 'kode_sto')->ignore($request->id)],
+            'kode_sto'  => ['required', 'string', 'max:20', Rule::unique('tb_sto', 'kode_sto')->ignore((int) $request->id)],
             'nama_sto'  => 'required|string|max:100',
             'alamat'    => 'required|string|max:255',
             'kecamatan' => 'nullable|string|max:100',

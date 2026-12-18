@@ -49,6 +49,7 @@ $(function ()
     var absenIdToDelete = null;
     var approvalAbsen = null;
     var remainingLeaveDays = null;
+    var leaveDaysOfEditedAbsen = 0;
 
     $('#absen-filter-status').val(new URLSearchParams(window.location.search).get('status') || '');
     refreshFormControls($filterPanel);
@@ -136,15 +137,23 @@ $(function ()
         var currentYear = String(new Date().getFullYear());
         var isThisYear = ($('#cuti-mulai').val() || currentYear).startsWith(currentYear);
         var hasKnownBalance = $('#cuti-jenis').val() === 'Tahunan' && isThisYear && remainingLeaveDays !== null;
-        var isOverBalance = hasKnownBalance && Number($('#cuti-lama').val()) > remainingLeaveDays;
+        var availableLeaveDays = remainingLeaveDays + leaveDaysOfEditedAbsen;
+        var isOverBalance = hasKnownBalance && Number($('#cuti-lama').val()) > availableLeaveDays;
         var hint = 'Dihitung otomatis dari tanggal cuti.';
 
         if (hasKnownBalance)
         {
-            hint = (isOverBalance ? 'Lebih dari sisa cuti Anda: ' : 'Sisa cuti Anda: ') + remainingLeaveDays + ' hari.';
+            hint = (isOverBalance ? 'Melebihi sisa cuti Anda, jadi tidak bisa diajukan. Sisa: ' : 'Sisa cuti Anda: ') + availableLeaveDays + ' hari.';
         }
 
         $('#cuti-sisa').text(hint).toggleClass('is-over', isOverBalance);
+    }
+
+    function isCurrentYearAnnualLeave(absen)
+    {
+        return absen.jenis === 'Cuti'
+            && absen.jenis_cuti === 'Tahunan'
+            && String(absen.tanggal_mulai).startsWith(String(new Date().getFullYear()));
     }
 
     function showJenisStep()
@@ -191,16 +200,24 @@ $(function ()
         formModal.show();
     }
 
+    function requestNomorDokumen()
+    {
+        return $.post($page.data('nomor-dokumen-url')).done(function (response)
+        {
+            remainingLeaveDays = response.sisa_cuti;
+        });
+    }
+
     $('#btn-add-absen').on('click', function ()
     {
         var $button = $(this).prop('disabled', true);
 
         editedAbsenId = null;
+        leaveDaysOfEditedAbsen = 0;
 
-        $.post($page.data('nomor-dokumen-url'))
+        requestNomorDokumen()
             .done(function (response)
             {
-                remainingLeaveDays = response.sisa_cuti;
                 openFormModal('Ajukan Absen', response.nomor_dokumen);
             })
             .fail(function (xhr)
@@ -424,6 +441,7 @@ $(function ()
         }
 
         editedAbsenId = absen.id;
+        leaveDaysOfEditedAbsen = isCurrentYearAnnualLeave(absen) ? Number(absen.lama_cuti) : 0;
         openFormModal('Ubah Absen', absen.nomor_dokumen);
 
         $('#absen-jenis').val(absen.jenis);
@@ -441,6 +459,11 @@ $(function ()
         refreshFormControls($form);
         showLeaveBalance();
         showJenisForm(absen.jenis);
+
+        if (absen.jenis === 'Cuti')
+        {
+            requestNomorDokumen().done(showLeaveBalance);
+        }
     });
 
     $('#absen-table').on('click', '.btn-delete', function ()

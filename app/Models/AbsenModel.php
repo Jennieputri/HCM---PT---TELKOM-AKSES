@@ -210,17 +210,18 @@ class AbsenModel
             ->value('nomor_dokumen');
     }
 
-    public static function remainingAnnualLeave(int $nik)
+    public static function remainingAnnualLeave(int $nik, ?int $year = null, ?int $ignoredId = null)
     {
-        $approvedDays = (int) DB::table('tb_absen')
+        $reservedDays = (int) DB::table('tb_absen')
             ->where('nik_karyawan', $nik)
             ->where('jenis', 'Cuti')
             ->where('jenis_cuti', 'Tahunan')
-            ->where('status', self::STATUS_APPROVED)
-            ->whereYear('tanggal_mulai', now()->year)
+            ->whereIn('status', [self::STATUS_PENDING, self::STATUS_APPROVED])
+            ->whereYear('tanggal_mulai', $year ?? now()->year)
+            ->when($ignoredId, fn ($query) => $query->where('id', '!=', $ignoredId))
             ->sum('lama_cuti');
 
-        return max((int) config('absen.jatah_cuti_tahunan') - $approvedDays, 0);
+        return max((int) config('absen.jatah_cuti_tahunan') - $reservedDays, 0);
     }
 
     public static function statusTotals(?int $ownerNik)

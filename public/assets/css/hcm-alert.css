@@ -34,7 +34,16 @@ body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show
     box-shadow: none;
     color: var(--alert-ink);
     font-family: inherit;
+}
+
+.swal2-popup.hcm-alert-show
+{
     animation: hcm-alert-enter 160ms ease-out;
+}
+
+.swal2-popup.hcm-alert-hide
+{
+    animation: hcm-alert-leave 120ms ease-in forwards;
 }
 
 .swal2-popup.hcm-alert
@@ -167,10 +176,19 @@ body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show
     }
 }
 
+@keyframes hcm-alert-leave
+{
+    to
+    {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
 @media (prefers-reduced-motion: reduce)
 {
-    .swal2-popup.hcm-alert,
-    .swal2-popup.swal2-toast.hcm-toast
+    .swal2-popup.hcm-alert-show,
+    .swal2-popup.hcm-alert-hide
     {
         animation: none;
     }

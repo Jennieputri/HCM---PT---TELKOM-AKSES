@@ -7,7 +7,8 @@ function alertOptions(type, title, popupClass)
         iconHtml: '<i class="bi ' + alertIconNames[type] + '" aria-hidden="true"></i>',
         titleText: title,
         buttonsStyling: false,
-        showClass: { popup: '', icon: '' },
+        showClass: { popup: 'hcm-alert-show', icon: '' },
+        hideClass: { popup: 'hcm-alert-hide' },
         customClass:
         {
             popup: popupClass,

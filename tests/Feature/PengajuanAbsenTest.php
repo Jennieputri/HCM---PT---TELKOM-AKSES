@@ -54,6 +54,40 @@ class PengajuanAbsenTest extends TestCase
         $this->actingAs($this->createEmployee(1002, AuthModel::ROLE_USER))->get($suratUrl)->assertForbidden();
     }
 
+    public function test_isian_jenis_lain_diabaikan_dan_tidak_menyimpan_file()
+    {
+        Storage::fake('local');
+
+        $this->actingAs($this->karyawan)->postJson('/ajax/operasional/absen/save', [
+            'jenis'                => 'SPPD',
+            'tanggal_surat'        => '2027-03-01',
+            'perihal_pekerjaan'    => 'Survei jaringan',
+            'lokasi_pekerjaan'     => 'Kasongan',
+            'sppd_tanggal_mulai'   => '2027-03-02',
+            'sppd_tanggal_selesai' => '2027-03-03',
+            'sppd_karyawan'        => [['nik' => '1001', 'nama' => 'Budi', 'position' => 'Staff', 'kota_asal' => 'Palangkaraya', 'kota_tujuan' => 'Kasongan']],
+            'cuti_tanggal_mulai'   => '2027-03-10',
+            'cuti_tanggal_selesai' => '2027-03-01',
+            'surat_dokter'         => UploadedFile::fake()->create('surat.pdf', 10, 'application/pdf'),
+        ])->assertOk();
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_cuti_tahunan_tidak_boleh_melebihi_sisa_cuti()
+    {
+        config(['absen.jatah_cuti_tahunan' => 12]);
+
+        $this->submitCutiTahunan('2027-04-01', '2027-04-10')->assertOk();
+        $this->submitCutiTahunan('2027-05-01', '2027-05-03')->assertJsonValidationErrors('cuti_tanggal_selesai');
+
+        $absenId = DB::table('tb_absen')->value('id');
+
+        $this->submitCutiTahunan('2027-04-01', '2027-04-12', ['id' => $absenId])->assertOk();
+        $this->submitCutiTahunan('2027-04-01', '2027-04-13', ['id' => $absenId])->assertJsonValidationErrors('cuti_tanggal_selesai');
+        $this->submitCutiTahunan('2028-05-01', '2028-05-03')->assertOk();
+    }
+
     public function test_ganti_nik_memindahkan_pengajuan()
     {
         $this->submitSakit()->assertOk();
@@ -68,6 +102,20 @@ class PengajuanAbsenTest extends TestCase
 
         $this->assertDatabaseHas('tb_absen', ['nik_karyawan' => 1099]);
         $this->assertDatabaseMissing('tb_absen', ['nik_karyawan' => 1001]);
+    }
+
+    private function submitCutiTahunan(string $tanggalMulai, string $tanggalSelesai, array $tambahan = [])
+    {
+        return $this->actingAs($this->karyawan)->postJson('/ajax/operasional/absen/save', [
+            'jenis'                => 'Cuti',
+            'jenis_cuti'           => 'Tahunan',
+            'cuti_tanggal_mulai'   => $tanggalMulai,
+            'cuti_tanggal_selesai' => $tanggalSelesai,
+            'alamat_selama_cuti'   => 'Palangkaraya',
+            'telepon_cuti'         => '081234567890',
+            'alasan_cuti'          => 'Keperluan keluarga',
+            ...$tambahan,
+        ]);
     }
 
     private function submitSakit(array $tambahan = [])

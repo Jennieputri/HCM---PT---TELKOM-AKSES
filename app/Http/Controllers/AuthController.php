@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\BindSessionToClient;
 use App\Models\AuthModel;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -97,12 +98,24 @@ class AuthController extends Controller
 
         if (AuthModel::isNikRegistered($request->nik))
         {
-            return back()->withErrors(['nik' => 'NIK ini sudah terdaftar.'])->onlyInput('nik', 'name');
+            return $this->nikAlreadyRegistered();
         }
 
-        AuthModel::register($request->nik, $request->no_ktp, $request->name, $request->password);
+        try
+        {
+            AuthModel::register($request->nik, $request->no_ktp, $request->name, $request->password);
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            return $this->nikAlreadyRegistered();
+        }
 
         return redirect()->route('login')->with('success', 'Pendaftaran terkirim. Anda bisa masuk setelah disetujui HCM.');
+    }
+
+    private function nikAlreadyRegistered()
+    {
+        return back()->withErrors(['nik' => 'NIK ini sudah terdaftar.'])->onlyInput('nik', 'no_ktp', 'name');
     }
 
     public function password_edit()
