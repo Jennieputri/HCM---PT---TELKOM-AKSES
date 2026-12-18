@@ -71,11 +71,13 @@ class HomeModel
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $kecamatanLabel = "COALESCE(NULLIF(TRIM(kecamatan), ''), 'Tanpa kecamatan')";
+        $kecamatanPerSto = DB::table('tb_sto')
+            ->selectRaw("COALESCE(NULLIF(TRIM(kecamatan), ''), 'Tanpa kecamatan') as kecamatan");
 
-        $totalsByKecamatan = DB::table('tb_sto')
-            ->select(DB::raw($kecamatanLabel.' as kecamatan'), DB::raw('COUNT(*) as total'))
-            ->groupBy(DB::raw($kecamatanLabel))
+        $totalsByKecamatan = DB::query()
+            ->fromSub($kecamatanPerSto, 'sto_per_kecamatan')
+            ->select('kecamatan', DB::raw('COUNT(*) as total'))
+            ->groupBy('kecamatan')
             ->orderByDesc('total')
             ->orderBy('kecamatan')
             ->limit(self::MAX_KECAMATAN_BARS)
